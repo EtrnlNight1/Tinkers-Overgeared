@@ -18,6 +18,7 @@ import slimeknights.tconstruct.library.recipe.tinkerstation.ITinkerStationRecipe
 import slimeknights.tconstruct.library.recipe.tinkerstation.building.ToolBuildingRecipe;
 import slimeknights.tconstruct.library.tools.nbt.LazyToolStack;
 import slimeknights.tconstruct.library.tools.part.IToolPart;
+import slimeknights.tconstruct.library.tools.part.IMaterialItem;
 
 import javax.annotation.Nullable;
 import java.util.List;
@@ -85,6 +86,9 @@ record MappedPartRecipe(ToolBuildingRecipe building, Ingredient input, IToolPart
                 || !part.canUseMaterial(material.getId())) {
             return null;
         }
+        if(station.getInput(slot).getItem()==part.asItem()
+                && !IMaterialItem.getMaterialFromStack(station.getInput(slot)).equals(material))
+            return null;
         ItemStack[] replacements = new ItemStack[station.getInputCount()];
         for (int i=0;i<replacements.length;i++) replacements[i]=station.getInput(i);
         replacements[slot]=part.withMaterial(material);

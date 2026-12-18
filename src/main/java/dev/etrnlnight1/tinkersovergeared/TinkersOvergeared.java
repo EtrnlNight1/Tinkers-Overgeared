@@ -13,6 +13,11 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import com.mojang.serialization.Codec;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
+import net.neoforged.neoforge.event.ItemAttributeModifierEvent;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.EquipmentSlotGroup;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import slimeknights.mantle.recipe.helper.LoadableRecipeSerializer;
@@ -66,6 +71,22 @@ public final class TinkersOvergeared {
         TABS.register(modBus);
         COMPONENTS.register(modBus);
         NeoForge.EVENT_BUS.addListener(TinkersOvergeared::tooltip);
+        modBus.addListener(TinkersOvergeared::applyQualityAttributes);
+    }
+
+    private static void applyQualityAttributes(ItemAttributeModifierEvent event) {
+        ItemStack stack=event.getItemStack();
+        if (!stack.has(net.minecraft.core.component.DataComponents.CUSTOM_DATA)) return;
+        var data=stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA).copyTag();
+        if (!data.contains("tinkers_overgeared_quality_sum")) return;
+        double average=data.getInt("tinkers_overgeared_quality_sum")/(double)Math.max(1,data.getInt("tinkers_overgeared_quality_parts"));
+        int tier=(int)Math.round(average);
+        double damage=switch(tier) { case 0 -> -1.0; case 1 -> 0.0; default -> 1.5; };
+        double speed=switch(tier) { case 0 -> -0.5; case 1 -> 0.0; default -> 0.25; };
+        if(damage!=0) event.addModifier(Attributes.ATTACK_DAMAGE,
+                new AttributeModifier(ResourceLocation.fromNamespaceAndPath(MOD_ID,"quality_attack_damage"),damage,AttributeModifier.Operation.ADD_VALUE),EquipmentSlotGroup.MAINHAND);
+        if(speed!=0) event.addModifier(Attributes.ATTACK_SPEED,
+                new AttributeModifier(ResourceLocation.fromNamespaceAndPath(MOD_ID,"quality_attack_speed"),speed,AttributeModifier.Operation.ADD_VALUE),EquipmentSlotGroup.MAINHAND);
     }
 
     private static void tooltip(ItemTooltipEvent event) {

@@ -1,0 +1,44 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "All Rights Reserved"
+
+[[mods]]
+modId = "tinkers_overgeared"
+version = "${mod_version}"
+displayName = "Tinkers' Construct × Overgeared"
+description = '''Use an Overgeared iron axe head to build a Neo Tinkers' hand axe at the Tinker Station.'''
+
+[[dependencies.tinkers_overgeared]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1,1.21.2)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.tinkers_overgeared]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1.268,21.2)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.tinkers_overgeared]]
+modId = "mantle"
+type = "required"
+versionRange = "[1.21.1-1.21.0-v1.28,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.tinkers_overgeared]]
+modId = "tconstruct"
+type = "required"
+versionRange = "[1.21.1-3.12.1-v40,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.tinkers_overgeared]]
+modId = "overgeared"
+type = "required"
+versionRange = "[1.21.1-1.7.3,)"
+ordering = "AFTER"
+side = "BOTH"

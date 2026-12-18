@@ -1,0 +1,7 @@
+{
+  "type": "tinkers_overgeared:mapped_part",
+  "result": "tconstruct:hand_axe",
+  "input": { "tag": "tinkers_overgeared:iron_small_axe_heads" },
+  "part": "tconstruct:small_axe_head",
+  "material": "tconstruct:iron"
+}

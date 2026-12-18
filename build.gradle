@@ -1,0 +1,67 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev' version '2.0.146'
+}
+
+group = 'dev.etrnlnight1'
+version = "${minecraft_version}-${mod_version}"
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+repositories {
+    exclusiveContent {
+        forRepository { maven { url = 'https://www.cursemaven.com' } }
+        filter { includeGroup 'curse.maven' }
+    }
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+}
+
+neoForge {
+    version = neoforge_version
+    mods {
+        tinkers_overgeared {
+            sourceSet sourceSets.main
+        }
+    }
+    runs {
+        client { client() }
+        server {
+            server()
+            programArgument '--nogui'
+        }
+    }
+}
+
+// Neo Mantle v30 ships a loader containing the actual mod. Use that inner jar for
+// compilation and development runs. Players install the normal download.
+configurations {
+    mantleBundle {
+        canBeConsumed = false
+        transitive = false
+    }
+}
+
+def unpackMantle = tasks.register('unpackMantle', Sync) {
+    from({ zipTree(configurations.mantleBundle.singleFile) }) {
+        include 'META-INF/neomantle/mod/NeoMantle-*.jar'
+        eachFile { path = 'NeoMantle.jar' }
+        includeEmptyDirs = false
+    }
+    into layout.buildDirectory.dir('dependencies/mantle')
+}
+
+dependencies {
+    implementation "curse.maven:neotinkers-1809650:${neotinkers_file}"
+    mantleBundle "curse.maven:neomantle-1809664:${neomantle_file}"
+    implementation files(unpackMantle.map { it.destinationDir.toPath().resolve('NeoMantle.jar') })
+    runtimeOnly "maven.modrinth:overgeared:${overgeared_version}"
+}
+
+processResources {
+    inputs.property 'mod_version', mod_version
+    filesMatching('META-INF/neoforge.mods.toml') {
+        expand mod_version: mod_version
+    }
+}

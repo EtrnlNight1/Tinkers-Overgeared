@@ -1,0 +1,31 @@
+{
+  "icon": { "item": "tconstruct:hand_axe" },
+  "input_slots": [
+    {
+      "filter": [
+        { "item": "tconstruct:small_axe_head" },
+        { "tag": "tinkers_overgeared:iron_small_axe_heads" }
+      ],
+      "icon": "tconstruct:small_axe_head",
+      "translation_key": "item.tconstruct.small_axe_head",
+      "x": 31,
+      "y": 22
+    },
+    {
+      "filter": { "item": "tconstruct:tool_handle" },
+      "icon": "tconstruct:tool_handle",
+      "translation_key": "item.tconstruct.tool_handle",
+      "x": 22,
+      "y": 53
+    },
+    {
+      "filter": { "item": "tconstruct:tool_binding" },
+      "icon": "tconstruct:tool_binding",
+      "translation_key": "item.tconstruct.tool_binding",
+      "x": 51,
+      "y": 34
+    }
+  ],
+  "sortIndex": 6,
+  "translation_key": "item.tconstruct.hand_axe"
+}

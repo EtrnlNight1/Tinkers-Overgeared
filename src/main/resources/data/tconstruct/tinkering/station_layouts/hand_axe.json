@@ -12,14 +12,22 @@
       "y": 22
     },
     {
-      "filter": { "item": "tconstruct:tool_handle" },
+      "filter": [
+        { "item": "tconstruct:tool_handle" },
+        { "item": "tinkers_overgeared:poor_iron_tool_handle" },
+        { "item": "tinkers_overgeared:expert_iron_tool_handle" }
+      ],
       "icon": "tconstruct:tool_handle",
       "translation_key": "item.tconstruct.tool_handle",
       "x": 22,
       "y": 53
     },
     {
-      "filter": { "item": "tconstruct:tool_binding" },
+      "filter": [
+        { "item": "tconstruct:tool_binding" },
+        { "item": "tinkers_overgeared:poor_iron_tool_binding" },
+        { "item": "tinkers_overgeared:expert_iron_tool_binding" }
+      ],
       "icon": "tconstruct:tool_binding",
       "translation_key": "item.tconstruct.tool_binding",
       "x": 51,

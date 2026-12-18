@@ -2,6 +2,8 @@ package dev.etrnlnight1.tinkersovergeared;
 
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.Level;
@@ -44,7 +46,20 @@ record MappedPartRecipe(ToolBuildingRecipe building, Ingredient input, IToolPart
     @Override
     public RecipeResult<LazyToolStack> getValidatedResult(ITinkerStationContainer station, RegistryAccess access) {
         ITinkerStationContainer view = mappedInputs(station);
-        return view == null ? RecipeResult.pass() : building.getValidatedResult(view, access);
+        if(view==null) return RecipeResult.pass();
+        var result=building.getValidatedResult(view,access);
+        if(!result.isSuccess()) return result;
+        ItemStack stack=result.getResult().getStack();
+        int sum=0;
+        for(int i=0;i<3;i++) {
+            String q=station.getInput(i).get(TinkersOvergeared.PART_QUALITY);
+            if(q!=null && q.equals("expert")) sum+=2;
+        }
+        CompoundTag tag=new CompoundTag();
+        tag.putInt("tinkers_overgeared_quality_sum",sum);
+        tag.putInt("tinkers_overgeared_quality_parts",3);
+        stack.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA,CustomData.of(tag));
+        return RecipeResult.success(LazyToolStack.from(stack));
     }
 
     @Nullable
@@ -55,12 +70,20 @@ record MappedPartRecipe(ToolBuildingRecipe building, Ingredient input, IToolPart
                 || !part.canUseMaterial(material.getId())) {
             return null;
         }
-        // A fresh stack carries only the mapped material. The real head retains all of its
-        // components until ITinkerStationRecipe.updateInputs consumes it on pickup.
-        return new PartView(station, slot, part.withMaterial(material));
+        ItemStack[] replacements = new ItemStack[station.getInputCount()];
+        for (int i=0;i<replacements.length;i++) replacements[i]=station.getInput(i);
+        replacements[slot]=part.withMaterial(material);
+        for(int i=0;i<3;i++) {
+            ItemStack original=station.getInput(i);
+            String quality=original.get(TinkersOvergeared.PART_QUALITY);
+            if(quality==null) continue;
+            if(i>0 && i<parts.size() && parts.get(i).canUseMaterial(material.getId()))
+                replacements[i]=parts.get(i).withMaterial(material);
+        }
+        return new PartView(station, replacements);
     }
 
-    private record PartView(ITinkerStationContainer station, int slot, ItemStack replacement)
+    private record PartView(ITinkerStationContainer station, ItemStack[] replacements)
             implements ITinkerStationContainer {
         @Override
         public ItemStack getTinkerableStack() {
@@ -74,14 +97,14 @@ record MappedPartRecipe(ToolBuildingRecipe building, Ingredient input, IToolPart
 
         @Override
         public ItemStack getInput(int index) {
-            return index == slot ? replacement : station.getInput(index);
+            return replacements[index];
         }
 
         @Override
         @Nullable
         public MaterialRecipe getInputMaterial(int index) {
             // Raw material recipes belong to the original inputs, never to the virtual part.
-            return index == slot ? null : station.getInputMaterial(index);
+            return replacements[index] != station.getInput(index) ? null : station.getInputMaterial(index);
         }
     }
 }

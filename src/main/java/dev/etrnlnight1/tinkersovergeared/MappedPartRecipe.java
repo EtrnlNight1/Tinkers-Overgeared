@@ -52,10 +52,15 @@ record MappedPartRecipe(ToolBuildingRecipe building, Ingredient input, IToolPart
         if(!result.isSuccess()) return result;
         ItemStack stack=result.getResult().getStack();
         int sum=0;
+        int qualityCount=0;
         for(int i=0;i<3;i++) {
             String q=station.getInput(i).get(TinkersOvergeared.PART_QUALITY);
-            if(q!=null && q.equals("expert")) sum+=2;
+            if(q!=null) {
+                qualityCount++;
+                if(q.equals("expert")) sum+=2;
+            }
         }
+        if(qualityCount==0) return result;
         CompoundTag tag=new CompoundTag();
         tag.putInt("tinkers_overgeared_quality_sum",sum);
         tag.putInt("tinkers_overgeared_quality_parts",3);
@@ -67,12 +72,21 @@ record MappedPartRecipe(ToolBuildingRecipe building, Ingredient input, IToolPart
     @SuppressWarnings({"rawtypes","unchecked"})
     private static void applyOvergearedQuality(ItemStack stack, int tier) {
         try {
-            var id=net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("overgeared","forging_quality");
-            var type=net.minecraft.core.registries.BuiltInRegistries.DATA_COMPONENT_TYPE.get(id);
             Class<? extends Enum> qualityClass=(Class<? extends Enum>)Class.forName("net.stirdrem.overgeared.ForgingQuality");
             String quality=switch(tier) { case 0 -> "POOR"; case 1 -> "WELL"; default -> "EXPERT"; };
             Enum value=Enum.valueOf(qualityClass,quality);
-            stack.set((net.minecraft.core.component.DataComponentType)type,value);
+            float durability=(float)qualityClass.getMethod("getDurabilityMultiplier").invoke(value);
+            float miningSpeed=(float)qualityClass.getMethod("getMiningSpeedMultiplier").invoke(value);
+            slimeknights.tconstruct.library.tools.nbt.ToolDataComponents.update(stack, toolData -> {
+                CompoundTag stats=toolData.getCompound("tic_stats");
+                String durabilityKey=slimeknights.tconstruct.library.tools.stat.ToolStats.DURABILITY.getName().toString();
+                String miningKey=slimeknights.tconstruct.library.tools.stat.ToolStats.MINING_SPEED.getName().toString();
+                if(stats.contains(durabilityKey)) stats.putInt(durabilityKey,
+                        Math.max(1,Math.round(stats.getInt(durabilityKey)*durability)));
+                if(stats.contains(miningKey)) stats.putFloat(miningKey,
+                        Math.max(0.1f,stats.getFloat(miningKey)*miningSpeed));
+                toolData.put("tic_stats",stats);
+            });
         } catch (ReflectiveOperationException | IllegalArgumentException ex) {
             TinkersOvergeared.LOGGER.error("Could not apply Overgeared quality to assembled Tinkers tool",ex);
         }

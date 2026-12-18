@@ -59,7 +59,22 @@ record MappedPartRecipe(ToolBuildingRecipe building, Ingredient input, IToolPart
         tag.putInt("tinkers_overgeared_quality_sum",sum);
         tag.putInt("tinkers_overgeared_quality_parts",3);
         stack.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA,CustomData.of(tag));
+        applyOvergearedQuality(stack, Math.round(sum / 3.0f));
         return RecipeResult.success(LazyToolStack.from(stack));
+    }
+
+    @SuppressWarnings({"rawtypes","unchecked"})
+    private static void applyOvergearedQuality(ItemStack stack, int tier) {
+        try {
+            var id=net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("overgeared","forging_quality");
+            var type=net.minecraft.core.registries.BuiltInRegistries.DATA_COMPONENT_TYPE.get(id);
+            Class<? extends Enum> qualityClass=(Class<? extends Enum>)Class.forName("net.stirdrem.overgeared.ForgingQuality");
+            String quality=switch(tier) { case 0 -> "POOR"; case 1 -> "WELL"; default -> "EXPERT"; };
+            Enum value=Enum.valueOf(qualityClass,quality);
+            stack.set((net.minecraft.core.component.DataComponentType)type,value);
+        } catch (ReflectiveOperationException | IllegalArgumentException ex) {
+            TinkersOvergeared.LOGGER.error("Could not apply Overgeared quality to assembled Tinkers tool",ex);
+        }
     }
 
     @Nullable

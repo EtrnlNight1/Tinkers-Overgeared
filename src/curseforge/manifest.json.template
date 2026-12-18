@@ -1,0 +1,19 @@
+{
+  "minecraft": {
+    "version": "${minecraft_version}",
+    "modLoaders": [
+      { "id": "neoforge-${neoforge_version}", "primary": true }
+    ]
+  },
+  "manifestType": "minecraftModpack",
+  "manifestVersion": 1,
+  "name": "Tinkers x Overgeared - Hand Axe Prototype",
+  "version": "${mod_version}",
+  "author": "EtrnlNight1",
+  "files": [
+    { "projectID": 1809650, "fileID": ${neotinkers_file}, "required": true },
+    { "projectID": 1809664, "fileID": ${neomantle_file}, "required": true },
+    { "projectID": 1277786, "fileID": ${overgeared_file}, "required": true }
+  ],
+  "overrides": "overrides"
+}

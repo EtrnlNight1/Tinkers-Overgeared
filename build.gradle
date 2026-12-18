@@ -12,10 +12,6 @@ repositories {
         forRepository { maven { url = 'https://www.cursemaven.com' } }
         filter { includeGroup 'curse.maven' }
     }
-    exclusiveContent {
-        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
-        filter { includeGroup 'maven.modrinth' }
-    }
 }
 
 neoForge {
@@ -56,7 +52,7 @@ dependencies {
     implementation "curse.maven:neotinkers-1809650:${neotinkers_file}"
     mantleBundle "curse.maven:neomantle-1809664:${neomantle_file}"
     implementation files(unpackMantle.map { it.destinationDir.toPath().resolve('NeoMantle.jar') })
-    runtimeOnly "maven.modrinth:overgeared:${overgeared_version}"
+    runtimeOnly "curse.maven:overgeared-1277786:${overgeared_file}"
 }
 
 processResources {
@@ -64,4 +60,24 @@ processResources {
     filesMatching('META-INF/neoforge.mods.toml') {
         expand mod_version: mod_version
     }
+}
+
+// CurseForge installs the three upstream downloads by file ID. Only our own
+// compiled mod belongs in the overrides folder.
+tasks.register('curseForgeProfile', Zip) {
+    group = 'distribution'
+    description = 'Build an importable Minecraft profile with the prototype installed.'
+    archiveClassifier = 'curseforge'
+    destinationDirectory = layout.buildDirectory.dir('distributions')
+    def pins = [minecraft_version: minecraft_version, neoforge_version: neoforge_version,
+                mod_version: mod_version, neotinkers_file: neotinkers_file,
+                neomantle_file: neomantle_file, overgeared_file: overgeared_file]
+    inputs.properties(pins)
+    def manifest = layout.projectDirectory.file('src/curseforge/manifest.json.template')
+    inputs.file(manifest)
+    from(manifest) {
+        rename { 'manifest.json' }
+        expand pins
+    }
+    from(tasks.named('jar')) { into 'overrides/mods' }
 }

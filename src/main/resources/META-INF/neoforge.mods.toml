@@ -6,7 +6,7 @@ license = "All Rights Reserved"
 modId = "tinkers_overgeared"
 version = "${mod_version}"
 displayName = "Tinkers' Construct × Overgeared"
-description = '''Use an Overgeared iron axe head to build a Neo Tinkers' hand axe at the Tinker Station.'''
+description = '''Forge native Tinkers' parts with Overgeared and carry forging quality into Tinkers' tools.'''
 
 [[dependencies.tinkers_overgeared]]
 modId = "minecraft"

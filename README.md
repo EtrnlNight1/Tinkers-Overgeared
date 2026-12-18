@@ -1,8 +1,8 @@
 # Tinkers' Construct x Overgeared
 
-A NeoForge compatibility mod that combines Overgeared parts with Neo Tinkers' tool recipes on Minecraft 1.21.1.
+A NeoForge compatibility mod that lets Overgeared forge Tinkers' parts and carries Overgeared quality into Tinkers' tools on Minecraft 1.21.1.
 
-The current prototype adds support for building a **Hand Axe** with an Overgeared Iron Axe Head. It also adds test parts for validating quality propagation and applies an averaged Overgeared forging quality to assembled tools.
+The current prototype adds an Overgeared anvil recipe that shapes three heated iron ingots into a native Tinkers' Iron Small Axe Head. The Overgeared forging minigame writes its quality onto that Tinkers' part. When used in a **Hand Axe**, the compatibility averages quality across the three parts and applies the corresponding tool stat changes.
 
 > This is a prototype. Native Tinkers' parts continue to use the standard recipes, and part swapping or recipe viewer integration is not supported.
 
@@ -45,11 +45,11 @@ Open the **Tinker Station** and select **Hand Axe**. Place one part in each slot
 
 | Slot | Input |
 | --- | --- |
-| Top | Overgeared Iron Axe Head or a native Tinkers' Small Axe Head |
+| Top | Tinkers' Iron Small Axe Head forged on the Overgeared anvil, or another native Tinkers' Small Axe Head |
 | Lower left | A Tinkers' Tool Handle in the chosen material |
 | Right | A Tinkers' Tool Binding in the chosen material |
 
-The external head supplies the Tinkers' iron material. The handle and binding keep their selected materials.
+The forged head already contains Tinkers' iron material data. The handle and binding keep their selected materials.
 
 ## Quality test parts
 
@@ -65,13 +65,13 @@ For a tool assembled with test parts, the mod averages quality across the three 
 
 Native or unmarked parts contribute `0`. The average is also stored in the assembled tool's custom data for development and tooltip display.
 
-## How the compatibility recipe works
+## Forging the Iron Small Axe Head
 
-The [Hand Axe station layout](src/main/resources/data/tconstruct/tinkering/station_layouts/hand_axe.json) accepts both native Small Axe Heads and the [external iron head tag](src/main/resources/data/tinkers_overgeared/tags/item/iron_small_axe_heads.json).
+Heat three iron ingots and shape them in the Overgeared smithing anvil using the axe head pattern. The [forging recipe](src/main/resources/data/tinkers_overgeared/recipe/iron_small_axe_head.json) outputs `tconstruct:small_axe_head` with its Iron material data. Overgeared adds the forging-quality data component to the result.
 
-The [mapped recipe](src/main/resources/data/tinkers_overgeared/recipe/hand_axe/iron_head.json) associates the external input with the native `tconstruct:small_axe_head` and Tinkers' iron material.
+The [Hand Axe station layout](src/main/resources/data/tconstruct/tinkering/station_layouts/hand_axe.json) uses the native Tinkers' Small Axe Head slot. A quality-aware wrapper around the native Hand Axe builder reads Overgeared quality from the parts while preserving the standard material combinations.
 
-[MappedPartRecipe](src/main/java/dev/etrnlnight1/tinkersovergeared/MappedPartRecipe.java) replaces the external part with a temporary native part in a station-only view. This lets Neo Tinkers' match and assemble the tool without changing or consuming the original slot contents during preview.
+[MappedPartRecipe](src/main/java/dev/etrnlnight1/tinkersovergeared/MappedPartRecipe.java) operates only when at least one input part has quality data. Ordinary ungraded parts continue through Tinkers' standard recipe, so they receive no compatibility quality bonus or penalty.
 
 ## Building
 
@@ -99,8 +99,9 @@ For development, run `./gradlew runClient` or `./gradlew runServer`. Gradle extr
 
 ## Scope
 
-- New Hand Axe construction with an Overgeared or test Small Axe Head
-- Native Tinkers' Small Axe Head recipes remain unchanged
+- Native Tinkers' Iron Small Axe Head forged through Overgeared
+- Overgeared quality propagation from the parts into Hand Axes
+- Ordinary ungraded Hand Axe construction remains neutral
 - Averaged quality propagation for the three test-capable slots
 - No part swapping
 - No recipe viewer integration

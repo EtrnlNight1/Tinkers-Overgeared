@@ -1,0 +1,29 @@
+{
+  "type": "overgeared:forging",
+  "category": "misc",
+  "hammering": 4,
+  "has_quality": true,
+  "needs_minigame": true,
+  "has_polishing": false,
+  "need_quenching": false,
+  "pattern": [
+    "##",
+    "# "
+  ],
+  "key": {
+    "#": {
+      "tag": "tinkers_overgeared:iron_forge_stock",
+      "requires_heated": true
+    }
+  },
+  "result": {
+    "id": "tconstruct:small_axe_head",
+    "count": 1,
+    "components": {
+      "minecraft:custom_data": {
+        "Material": "tconstruct:iron"
+      }
+    }
+  },
+  "show_notification": true
+}

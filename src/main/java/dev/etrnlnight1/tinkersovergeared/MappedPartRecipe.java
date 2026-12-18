@@ -40,6 +40,16 @@ record MappedPartRecipe(ToolBuildingRecipe building, Ingredient input, IToolPart
 
     @Override
     public boolean matches(ITinkerStationContainer station, Level level) {
+        // Leave ordinary native parts to the standard Tinkers recipe. This recipe
+        // exists to carry quality from marked/Overgeared parts onto the tool.
+        boolean hasQuality = false;
+        for (int i = 0; i < Math.min(3, station.getInputCount()); i++) {
+            if (getQuality(station.getInput(i)) != null) {
+                hasQuality = true;
+                break;
+            }
+        }
+        if (!hasQuality) return false;
         ITinkerStationContainer view = mappedInputs(station);
         return view != null && building.matches(view, level);
     }
@@ -93,7 +103,7 @@ record MappedPartRecipe(ToolBuildingRecipe building, Ingredient input, IToolPart
     }
 
     @SuppressWarnings({"rawtypes","unchecked"})
-    private static String getQuality(ItemStack stack) {
+    static String getQuality(ItemStack stack) {
         String testQuality=stack.get(TinkersOvergeared.PART_QUALITY);
         if(testQuality!=null) return testQuality.toLowerCase(java.util.Locale.ROOT);
         try {
@@ -109,7 +119,7 @@ record MappedPartRecipe(ToolBuildingRecipe building, Ingredient input, IToolPart
         return null;
     }
 
-    private static int qualityValue(String quality) {
+    static int qualityValue(String quality) {
         return switch(quality) {
             case "poor" -> 0;
             case "well" -> 1;

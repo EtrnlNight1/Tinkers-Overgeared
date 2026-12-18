@@ -71,7 +71,7 @@ public final class TinkersOvergeared {
         TABS.register(modBus);
         COMPONENTS.register(modBus);
         NeoForge.EVENT_BUS.addListener(TinkersOvergeared::tooltip);
-        modBus.addListener(TinkersOvergeared::applyQualityAttributes);
+        NeoForge.EVENT_BUS.addListener(TinkersOvergeared::applyQualityAttributes);
     }
 
     private static void applyQualityAttributes(ItemAttributeModifierEvent event) {

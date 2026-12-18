@@ -1,46 +1,107 @@
-# Tinkers’ Construct × Overgeared
+# Tinkers' Construct x Overgeared
 
-Version 0.1.0 adds one way to build a **Hand Axe** in the Tinker Station. An Overgeared Iron Axe Head fills the Small Axe Head slot and supplies the Tinkers’ iron material.
+A NeoForge compatibility mod that combines Overgeared parts with Neo Tinkers' tool recipes on Minecraft 1.21.1.
 
-## Quick install
+The current prototype adds support for building a **Hand Axe** with an Overgeared Iron Axe Head. It also adds test parts for validating quality propagation and applies an averaged Overgeared forging quality to assembled tools.
 
-Open the [prototype release](https://github.com/EtrnlNight1/Tinkers-construct-x-Overgeared/releases/tag/v0.1.0-prototype) and download **tinkers-overgeared-1.21.1-0.1.0-curseforge.zip** under Assets. Leave it zipped. In the CurseForge app, select Minecraft → Import → Choose .zip file. The new profile includes this mod and downloads its three dependencies. GitHub’s automatic source archives are for developers.
+> This is a prototype. Native Tinkers' parts continue to use the standard recipes, and part swapping or recipe viewer integration is not supported.
 
-## Adding the mod to an existing profile
+## Requirements
 
-Use Minecraft Java 1.21.1 with Java 21. Install the compatibility jar and the three mods below on both the client and the server. These are the versions used for development.
+Install the compatibility jar and all required mods on both the client and the server:
 
-| Dependency | Version |
+| Dependency | Required version |
 | --- | --- |
-| [NeoForge](https://neoforged.net/) | 21.1.268 |
-| [Neo Tinkers’](https://www.curseforge.com/minecraft/mc-mods/neotinkers/files/10124931) | 1.21.1-3.12.1-v40 |
-| [Neo Mantle](https://www.curseforge.com/minecraft/mc-mods/neomantle/files/10298224) | 1.21.1-1.21.0-v30 |
+| Minecraft | 1.21.1 |
+| Java | 21 |
+| [NeoForge](https://neoforged.net/) | 21.1.268 or newer compatible release |
+| [Neo Tinkers'](https://www.curseforge.com/minecraft/mc-mods/neotinkers/files/10124931) | 1.21.1-3.12.1-v40 or compatible |
+| [Neo Mantle](https://www.curseforge.com/minecraft/mc-mods/neomantle/files/10298224) | 1.21.1-1.21.0-v30 or compatible |
 | [Overgeared](https://www.curseforge.com/minecraft/mc-mods/overgeared/files/10268552) | 1.21.1-1.7.3 for NeoForge |
 
-## Making a hand axe
+The versions above are the versions pinned and used for development.
+
+## Installation
+
+The repository includes a CurseForge profile packaging task. A source build is also available for development.
+
+### From a packaged profile
+
+Import the generated `.zip` in the CurseForge app:
+
+1. Open Minecraft, then select **Import**.
+2. Choose the profile ZIP.
+3. Launch the generated profile.
+
+The profile manifest downloads NeoForge and the three dependency mods; the compatibility jar is stored in the profile's mod overrides.
+
+### Existing profile
+
+Place the compatibility jar from `build/libs/` in the profile's `mods` folder, alongside compatible NeoForge, Neo Tinkers', Neo Mantle, and Overgeared jars.
+
+## Making a Hand Axe
 
 Open the **Tinker Station** and select **Hand Axe**. Place one part in each slot.
 
 | Slot | Input |
 | --- | --- |
-| Top | Overgeared Iron Axe Head |
-| Lower left | Tinkers’ Tool Handle in your chosen material |
-| Right | Tinkers’ Tool Binding in your chosen material |
+| Top | Overgeared Iron Axe Head or a native Tinkers' Small Axe Head |
+| Lower left | A Tinkers' Tool Handle in the chosen material |
+| Right | A Tinkers' Tool Binding in the chosen material |
 
-Take the axe from the output slot. The handle and binding keep their own materials. The head’s forging quality has no effect in this prototype. Native Tinkers’ small axe heads still use the original recipe.
+The external head supplies the Tinkers' iron material. The handle and binding keep their selected materials.
 
-This version covers new hand axes only. Part swapping and recipe viewer integration are outside this prototype.
+## Quality test parts
+
+The `Tinkers x Overgeared Test Parts` creative tab contains Poor and Expert versions of the three Hand Axe parts. Their tooltips display the test quality assigned by this mod.
+
+For a tool assembled with test parts, the mod averages quality across the three inputs and rounds it to an Overgeared forging tier:
+
+| Average | Overgeared result |
+| --- | --- |
+| 0 | Poor |
+| 1 | Well |
+| 2 | Expert |
+
+Native or unmarked parts contribute `0`. The average is also stored in the assembled tool's custom data for development and tooltip display.
+
+## How the compatibility recipe works
+
+The [Hand Axe station layout](src/main/resources/data/tconstruct/tinkering/station_layouts/hand_axe.json) accepts both native Small Axe Heads and the [external iron head tag](src/main/resources/data/tinkers_overgeared/tags/item/iron_small_axe_heads.json).
+
+The [mapped recipe](src/main/resources/data/tinkers_overgeared/recipe/hand_axe/iron_head.json) associates the external input with the native `tconstruct:small_axe_head` and Tinkers' iron material.
+
+[MappedPartRecipe](src/main/java/dev/etrnlnight1/tinkersovergeared/MappedPartRecipe.java) replaces the external part with a temporary native part in a station-only view. This lets Neo Tinkers' match and assemble the tool without changing or consuming the original slot contents during preview.
 
 ## Building
 
-Use a JDK 21 installation. Run `./gradlew assemble` on Linux or macOS, or `.\gradlew.bat assemble` in PowerShell. The compatibility jar is written to `build/libs/`. The wrapper downloads Gradle and resolves the pinned dependencies. No sibling repositories are required.
+Use JDK 21. The Gradle wrapper downloads Gradle and the pinned dependencies; no sibling repositories are required.
 
-Run the `curseForgeProfile` task to build the import ZIP in `build/distributions/`. It includes the compatibility jar and a manifest referencing the upstream releases.
+```bash
+# Linux or macOS
+./gradlew assemble
 
-For development, `runClient` and `runServer` are available through the wrapper. Gradle extracts the mod inside Neo Mantle’s loader for the development classpath. Players should install the original Neo Mantle download.
+# Windows PowerShell
+.\gradlew.bat assemble
+```
 
-## How the recipe works
+The compatibility jar is written to `build/libs/`.
 
-The [hand axe layout](src/main/resources/data/tconstruct/tinkering/station_layouts/hand_axe.json) allows the native head and the [tag of external iron heads](src/main/resources/data/tinkers_overgeared/tags/item/iron_small_axe_heads.json). A higher priority data pack replacing the same layout must retain both choices.
+To build an importable CurseForge profile ZIP:
 
-The [recipe](src/main/resources/data/tinkers_overgeared/recipe/hand_axe/iron_head.json) names the output, external input, equivalent part and material. [MappedPartRecipe](src/main/java/dev/etrnlnight1/tinkersovergeared/MappedPartRecipe.java) finds the part in the tool definition and presents a temporary native part to Neo Tinkers’ for matching and construction. The station consumes the original inputs when the player takes the result. Viewing the preview never converts the item in the slot.
+```bash
+./gradlew curseForgeProfile
+```
+
+The ZIP is written to `build/distributions/`.
+
+For development, run `./gradlew runClient` or `./gradlew runServer`. Gradle extracts the bundled mod from Neo Mantle for compilation and development runs. Players should install the normal Neo Mantle download.
+
+## Scope
+
+- New Hand Axe construction with an Overgeared or test Small Axe Head
+- Native Tinkers' Small Axe Head recipes remain unchanged
+- Averaged quality propagation for the three test-capable slots
+- No part swapping
+- No recipe viewer integration
+- No general-purpose external-part mapping beyond the Hand Axe layout

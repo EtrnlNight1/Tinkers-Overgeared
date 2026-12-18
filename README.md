@@ -2,7 +2,7 @@
 
 A NeoForge compatibility mod that lets Overgeared forge Tinkers' parts and carries Overgeared quality into Tinkers' tools on Minecraft 1.21.1.
 
-The current prototype adds an Overgeared anvil recipe that shapes three heated iron ingots into a native Tinkers' Iron Small Axe Head. The Overgeared forging minigame writes its quality onto that Tinkers' part. When used in a **Hand Axe**, the compatibility averages quality across the three parts and applies the corresponding tool stat changes.
+The current prototype adds an Overgeared anvil recipe that shapes three heated iron ingots into a native Tinkers' Iron Small Axe Head. The result receives Overgeared's forging quality, heated, and unpolished components. When used in a **Hand Axe**, the compatibility averages quality across the three parts and applies the corresponding tool stat changes.
 
 > This is a prototype. Native Tinkers' parts continue to use the standard recipes, and part swapping or recipe viewer integration is not supported.
 
@@ -69,7 +69,7 @@ Native or unmarked parts contribute `0`. The average is also stored in the assem
 
 Heat three iron ingots and shape them in the Overgeared smithing anvil using the axe head pattern. The [forging recipe](src/main/resources/data/tinkers_overgeared/recipe/iron_small_axe_head.json) outputs `tconstruct:small_axe_head` with its Iron material data. Overgeared adds the forging-quality data component to the result.
 
-The [Hand Axe station layout](src/main/resources/data/tconstruct/tinkering/station_layouts/hand_axe.json) uses the native Tinkers' Small Axe Head slot. A quality-aware wrapper around the native Hand Axe builder reads Overgeared quality from the parts while preserving the standard material combinations.
+The [Hand Axe station layout](src/main/resources/data/tconstruct/tinkering/station_layouts/hand_axe.json) uses the native Tinkers' Small Axe Head slot. A Tinker Station hook reads Overgeared quality after the normal Hand Axe builder runs, preserving standard material combinations and handling whichever matching builder recipe Tinkers selects.
 
 [MappedPartRecipe](src/main/java/dev/etrnlnight1/tinkersovergeared/MappedPartRecipe.java) operates only when at least one input part has quality data. Ordinary ungraded parts continue through Tinkers' standard recipe, so they receive no compatibility quality bonus or penalty.
 

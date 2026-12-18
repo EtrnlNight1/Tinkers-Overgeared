@@ -80,7 +80,7 @@ record MappedPartRecipe(ToolBuildingRecipe building, Ingredient input, IToolPart
     }
 
     @SuppressWarnings({"rawtypes","unchecked"})
-    private static void applyOvergearedQuality(ItemStack stack, int tier) {
+    static void applyOvergearedQuality(ItemStack stack, int tier) {
         try {
             Class<? extends Enum> qualityClass=(Class<? extends Enum>)Class.forName("net.stirdrem.overgeared.ForgingQuality");
             String quality=switch(tier) { case 0 -> "POOR"; case 1 -> "WELL"; case 2 -> "EXPERT"; case 3 -> "PERFECT"; default -> "MASTER"; };

@@ -8,6 +8,9 @@ version = "${mod_version}"
 displayName = "Tinkers' Construct × Overgeared"
 description = '''Forge native Tinkers' parts with Overgeared and carry forging quality into Tinkers' tools.'''
 
+[[mixins]]
+config = "tinkers_overgeared.mixins.json"
+
 [[dependencies.tinkers_overgeared]]
 modId = "minecraft"
 type = "required"

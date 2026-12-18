@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.etrnlnight1.tinkersovergeared",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "TinkerStationQualityMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

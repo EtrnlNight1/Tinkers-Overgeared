@@ -41,9 +41,6 @@ public final class TinkersOvergeared {
 
     static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<MappedPartRecipe>> MAPPED_PART =
             SERIALIZERS.register("mapped_part", () -> LoadableRecipeSerializer.of(MappedPartRecipe.LOADER));
-    static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<QualityToolBuildingRecipe>> QUALITY_TOOL_BUILDING =
-            SERIALIZERS.register("quality_tool_building", () -> LoadableRecipeSerializer.of(QualityToolBuildingRecipe.LOADER));
-
     static final DeferredHolder<Item, Item> POOR_HEAD = testPart("poor_iron_small_axe_head", "poor");
     static final DeferredHolder<Item, Item> EXPERT_HEAD = testPart("expert_iron_small_axe_head", "expert");
     static final DeferredHolder<Item, Item> POOR_HANDLE = testPart("poor_iron_tool_handle", "poor");

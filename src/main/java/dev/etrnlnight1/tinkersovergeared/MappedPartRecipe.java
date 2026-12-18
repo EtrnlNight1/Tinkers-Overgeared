@@ -24,8 +24,8 @@ import javax.annotation.Nullable;
 import java.util.List;
 
 /** Supply one external part to the standard tool builder without changing the station inventory. */
-record MappedPartRecipe(ToolBuildingRecipe building, Ingredient input, IToolPart part,
-                        MaterialVariantId material) implements ITinkerStationRecipe {
+public record MappedPartRecipe(ToolBuildingRecipe building, Ingredient input, IToolPart part,
+                               MaterialVariantId material) implements ITinkerStationRecipe {
     static final RecordLoadable<MappedPartRecipe> LOADER = RecordLoadable.create(
             ToolBuildingRecipe.LOADER.directField(MappedPartRecipe::building),
             IngredientLoadable.DISALLOW_EMPTY.requiredField("input", MappedPartRecipe::input),
@@ -80,7 +80,7 @@ record MappedPartRecipe(ToolBuildingRecipe building, Ingredient input, IToolPart
     }
 
     @SuppressWarnings({"rawtypes","unchecked"})
-    static void applyOvergearedQuality(ItemStack stack, int tier) {
+    public static void applyOvergearedQuality(ItemStack stack, int tier) {
         try {
             Class<? extends Enum> qualityClass=(Class<? extends Enum>)Class.forName("net.stirdrem.overgeared.ForgingQuality");
             String quality=switch(tier) { case 0 -> "POOR"; case 1 -> "WELL"; case 2 -> "EXPERT"; case 3 -> "PERFECT"; default -> "MASTER"; };
@@ -103,7 +103,7 @@ record MappedPartRecipe(ToolBuildingRecipe building, Ingredient input, IToolPart
     }
 
     @SuppressWarnings({"rawtypes","unchecked"})
-    static String getQuality(ItemStack stack) {
+    public static String getQuality(ItemStack stack) {
         String testQuality=stack.get(TinkersOvergeared.PART_QUALITY);
         if(testQuality!=null) return testQuality.toLowerCase(java.util.Locale.ROOT);
         try {
@@ -119,7 +119,7 @@ record MappedPartRecipe(ToolBuildingRecipe building, Ingredient input, IToolPart
         return null;
     }
 
-    static int qualityValue(String quality) {
+    public static int qualityValue(String quality) {
         return switch(quality) {
             case "poor" -> 0;
             case "well" -> 1;

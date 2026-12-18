@@ -1,5 +1,6 @@
-package dev.etrnlnight1.tinkersovergeared;
+package dev.etrnlnight1.tinkersovergeared.mixin;
 
+import dev.etrnlnight1.tinkersovergeared.MappedPartRecipe;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;

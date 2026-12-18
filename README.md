@@ -15,7 +15,7 @@ Install the compatibility jar and all required mods on both the client and the s
 | Minecraft | 1.21.1 |
 | Java | 21 |
 | [NeoForge](https://neoforged.net/) | 21.1.268 or newer compatible release |
-| [Neo Tinkers'](https://www.curseforge.com/minecraft/mc-mods/neotinkers/files/10124931) | 1.21.1-3.12.1-v40 or compatible |
+| [Neo Tinkers' (experimental v40-exp.3)](https://www.curseforge.com/minecraft/mc-mods/neotinkers/files/10194664) | 1.21.1-3.12.1-v40-exp.3 (Alpha) |
 | [Neo Mantle](https://www.curseforge.com/minecraft/mc-mods/neomantle/files/10298224) | 1.21.1-1.21.0-v30 or compatible |
 | [Overgeared](https://www.curseforge.com/minecraft/mc-mods/overgeared/files/10268552) | 1.21.1-1.7.3 for NeoForge |
 
@@ -95,7 +95,7 @@ To build an importable CurseForge profile ZIP:
 
 The ZIP is written to `build/distributions/`.
 
-For development, run `./gradlew runClient` or `./gradlew runServer`. Gradle extracts the bundled mod from Neo Mantle for compilation and development runs. Players should install the normal Neo Mantle download.
+For development, run `./gradlew runClient` or `./gradlew runServer`. Gradle extracts the bundled Neo Tinkers and Neo Mantle mod jars for compilation and development runs. Players should install the regular CurseForge downloads listed above.
 
 ## Scope
 

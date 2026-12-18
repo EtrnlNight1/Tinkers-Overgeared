@@ -30,13 +30,27 @@ neoForge {
     }
 }
 
-// Neo Mantle v30 ships a loader containing the actual mod. Use that inner jar for
-// compilation and development runs. Players install the normal download.
+// The pinned Neo Tinkers alpha and Neo Mantle v30 ship loaders containing the
+// actual mods. Use their inner jars for compilation and dev runs; players install
+// the normal CurseForge downloads.
 configurations {
+    neoTinkersBundle {
+        canBeConsumed = false
+        transitive = false
+    }
     mantleBundle {
         canBeConsumed = false
         transitive = false
     }
+}
+
+def unpackNeoTinkers = tasks.register('unpackNeoTinkers', Sync) {
+    from({ zipTree(configurations.neoTinkersBundle.singleFile) }) {
+        include 'META-INF/neotinkers-bridge/mod/NeoTinkers-*.jar'
+        eachFile { path = 'NeoTinkers.jar' }
+        includeEmptyDirs = false
+    }
+    into layout.buildDirectory.dir('dependencies/neotinkers')
 }
 
 def unpackMantle = tasks.register('unpackMantle', Sync) {
@@ -49,7 +63,8 @@ def unpackMantle = tasks.register('unpackMantle', Sync) {
 }
 
 dependencies {
-    implementation "curse.maven:neotinkers-1809650:${neotinkers_file}"
+    neoTinkersBundle "curse.maven:neotinkers-1809650:${neotinkers_file}"
+    implementation files(unpackNeoTinkers.map { it.destinationDir.toPath().resolve('NeoTinkers.jar') })
     mantleBundle "curse.maven:neomantle-1809664:${neomantle_file}"
     implementation files(unpackMantle.map { it.destinationDir.toPath().resolve('NeoMantle.jar') })
     runtimeOnly "curse.maven:overgeared-1277786:${overgeared_file}"

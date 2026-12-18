@@ -81,8 +81,8 @@ public final class TinkersOvergeared {
         if (!data.contains("tinkers_overgeared_quality_sum")) return;
         double average=data.getInt("tinkers_overgeared_quality_sum")/(double)Math.max(1,data.getInt("tinkers_overgeared_quality_parts"));
         int tier=(int)Math.round(average);
-        double damage=switch(tier) { case 0 -> -1.0; case 1 -> 0.0; default -> 1.5; };
-        double speed=switch(tier) { case 0 -> -0.5; case 1 -> 0.0; default -> 0.25; };
+        double damage=switch(tier) { case 0 -> -1.0; case 1 -> 0.0; case 2 -> 1.5; case 3 -> 2.0; default -> 3.0; };
+        double speed=switch(tier) { case 0 -> -0.5; case 1 -> 0.0; case 2 -> 0.25; case 3 -> 0.5; default -> 1.0; };
         if(damage!=0) event.addModifier(Attributes.ATTACK_DAMAGE,
                 new AttributeModifier(ResourceLocation.fromNamespaceAndPath(MOD_ID,"quality_attack_damage"),damage,AttributeModifier.Operation.ADD_VALUE),EquipmentSlotGroup.MAINHAND);
         if(speed!=0) event.addModifier(Attributes.ATTACK_SPEED,

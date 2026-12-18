@@ -54,10 +54,10 @@ record MappedPartRecipe(ToolBuildingRecipe building, Ingredient input, IToolPart
         int sum=0;
         int qualityCount=0;
         for(int i=0;i<3;i++) {
-            String q=station.getInput(i).get(TinkersOvergeared.PART_QUALITY);
+            String q=getQuality(station.getInput(i));
             if(q!=null) {
                 qualityCount++;
-                if(q.equals("expert")) sum+=2;
+                sum+=qualityValue(q);
             }
         }
         if(qualityCount==0) return result;
@@ -65,7 +65,7 @@ record MappedPartRecipe(ToolBuildingRecipe building, Ingredient input, IToolPart
         tag.putInt("tinkers_overgeared_quality_sum",sum);
         tag.putInt("tinkers_overgeared_quality_parts",3);
         stack.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA,CustomData.of(tag));
-        applyOvergearedQuality(stack, Math.round(sum / 3.0f));
+        applyOvergearedQuality(stack, Math.max(0,Math.min(4,Math.round(sum / 3.0f))));
         return RecipeResult.success(LazyToolStack.from(stack));
     }
 
@@ -73,7 +73,7 @@ record MappedPartRecipe(ToolBuildingRecipe building, Ingredient input, IToolPart
     private static void applyOvergearedQuality(ItemStack stack, int tier) {
         try {
             Class<? extends Enum> qualityClass=(Class<? extends Enum>)Class.forName("net.stirdrem.overgeared.ForgingQuality");
-            String quality=switch(tier) { case 0 -> "POOR"; case 1 -> "WELL"; default -> "EXPERT"; };
+            String quality=switch(tier) { case 0 -> "POOR"; case 1 -> "WELL"; case 2 -> "EXPERT"; case 3 -> "PERFECT"; default -> "MASTER"; };
             Enum value=Enum.valueOf(qualityClass,quality);
             float durability=(float)qualityClass.getMethod("getDurabilityMultiplier").invoke(value);
             float miningSpeed=(float)qualityClass.getMethod("getMiningSpeedMultiplier").invoke(value);
@@ -92,6 +92,34 @@ record MappedPartRecipe(ToolBuildingRecipe building, Ingredient input, IToolPart
         }
     }
 
+    @SuppressWarnings({"rawtypes","unchecked"})
+    private static String getQuality(ItemStack stack) {
+        String testQuality=stack.get(TinkersOvergeared.PART_QUALITY);
+        if(testQuality!=null) return testQuality.toLowerCase(java.util.Locale.ROOT);
+        try {
+            var type=net.minecraft.core.registries.BuiltInRegistries.DATA_COMPONENT_TYPE.get(
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("overgeared","forging_quality"));
+            if(type==null) return null;
+            Object value=stack.get((net.minecraft.core.component.DataComponentType)type);
+            if(value instanceof Enum<?> grade && !grade.name().equals("NONE"))
+                return grade.name().toLowerCase(java.util.Locale.ROOT);
+        } catch(IllegalArgumentException ignored) {
+            // Overgeared's component is unavailable on this stack.
+        }
+        return null;
+    }
+
+    private static int qualityValue(String quality) {
+        return switch(quality) {
+            case "poor" -> 0;
+            case "well" -> 1;
+            case "expert" -> 2;
+            case "perfect" -> 3;
+            case "master" -> 4;
+            default -> 0;
+        };
+    }
+
     @Nullable
     private ITinkerStationContainer mappedInputs(ITinkerStationContainer station) {
         List<IToolPart> parts = building.getToolParts();
@@ -108,7 +136,7 @@ record MappedPartRecipe(ToolBuildingRecipe building, Ingredient input, IToolPart
         replacements[slot]=part.withMaterial(material);
         for(int i=0;i<3;i++) {
             ItemStack original=station.getInput(i);
-            String quality=original.get(TinkersOvergeared.PART_QUALITY);
+            String quality=getQuality(original);
             if(quality==null) continue;
             if(i>0 && i<parts.size() && parts.get(i).canUseMaterial(material.getId()))
                 replacements[i]=parts.get(i).withMaterial(material);

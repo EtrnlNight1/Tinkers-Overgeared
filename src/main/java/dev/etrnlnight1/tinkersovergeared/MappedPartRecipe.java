@@ -71,6 +71,7 @@ public record MappedPartRecipe(ToolBuildingRecipe building, Ingredient input, IT
             }
         }
         if(qualityCount==0) return result;
+        sum = applyUnpolishedPenalty(sum, station);
         CompoundTag tag=new CompoundTag();
         tag.putInt("tinkers_overgeared_quality_sum",sum);
         tag.putInt("tinkers_overgeared_quality_parts",3);
@@ -128,6 +129,22 @@ public record MappedPartRecipe(ToolBuildingRecipe building, Ingredient input, IT
             case "master" -> 4;
             default -> 0;
         };
+    }
+
+    /** Overgeared lowers the resulting quality once when any ingredient is unpolished. */
+    @SuppressWarnings("unchecked")
+    public static int applyUnpolishedPenalty(int sum, ITinkerStationContainer station) {
+        net.minecraft.core.component.DataComponentType<?> type =
+                net.minecraft.core.registries.BuiltInRegistries.DATA_COMPONENT_TYPE.get(
+                        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("overgeared", "polished"));
+        if (type == null) return sum;
+        var polishedType = (net.minecraft.core.component.DataComponentType<Boolean>) type;
+        for (int i = 0; i < Math.min(3, station.getInputCount()); i++) {
+            if (Boolean.FALSE.equals(station.getInput(i).get(polishedType))) {
+                return Math.max(0, sum - 3);
+            }
+        }
+        return sum;
     }
 
     @Nullable

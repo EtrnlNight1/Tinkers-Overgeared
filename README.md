@@ -63,7 +63,7 @@ For a tool assembled with test parts, the mod averages quality across the three 
 | 1 | Well |
 | 2 | Expert |
 
-Native or unmarked parts contribute `0`. The average is also stored in the assembled tool's custom data for development and tooltip display.
+Native or unmarked parts contribute `0`. If any quality-bearing ingredient is unpolished, the resulting average is lowered by one tier, matching Overgeared's crafting penalty. The effective average is stored in the assembled tool's custom data and shown in its tooltip.
 
 ## Forging the Iron Small Axe Head
 

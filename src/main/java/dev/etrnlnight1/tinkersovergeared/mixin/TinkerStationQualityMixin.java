@@ -43,6 +43,7 @@ abstract class TinkerStationQualityMixin {
             }
         }
         if (!hasQuality) return;
+        sum = MappedPartRecipe.applyUnpolishedPenalty(sum, inventoryWrapper);
 
         ItemStack stack = original.copy();
         CustomData current = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);

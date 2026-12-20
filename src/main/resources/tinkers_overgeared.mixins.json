@@ -6,6 +6,7 @@
   "mixins": [
     "TinkerStationQualityMixin",
     "CastingHeatMixin",
+    "OvergearedSourceCoolingMixin",
     "OvergearedSteelIngotMixin"
   ],
   "client": [

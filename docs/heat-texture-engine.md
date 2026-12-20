@@ -32,6 +32,6 @@ The prototype does not replace `assets/minecraft/atlases/blocks.json` or inject 
 
 ## Future work
 
-- Cooling recipes and source-specific heated variants are not part of 0.2.2.
+- The generated heated item is shared by material, while the synced source-item component preserves the exact cold item for quenching and timer cooling.
 - A datapack-reloadable material vocabulary and external mod coverage remain future work.
 - Revisit tag composition before adding third-party compatibility; the current `c:ingots` replacement is intentionally limited to the pinned Neo Tinkers set.

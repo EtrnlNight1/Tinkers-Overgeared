@@ -27,7 +27,7 @@ If an eligible ingot is cast on a Tinkers' casting table with a supported heat s
 
 Eligibility requires a configured metal name, membership in an aggregate or material-specific ingot tag, and a Tinkers melting recipe for the cold item. Existing Overgeared heated items are used where available. Otherwise, the mod returns a generated heated item carrying the cold source item ID. This item is also added to Overgeared's `heated_metals` tag. Supported blocks are fire, soul fire, lava, and magma blocks. Campfires are excluded.
 
-The build generates heated textures from Tinkers ingot textures when present. Materials without a Tinkers source texture currently use Overgeared's heated iron sprite; the saved source ID keeps the originating item identifiable and available for later cooling/forging work.
+The build generates heated textures from Tinkers ingot textures when present. Materials without a Tinkers source texture currently use Overgeared's heated iron sprite. The heated stack stores its cold source item ID, so quenching or timer cooling restores the exact item that was cast.
 
 ### Overgeared anvil recipes for Tinkers' parts
 

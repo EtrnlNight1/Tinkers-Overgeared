@@ -20,7 +20,9 @@ An item must be in an effective item tag whose path is exactly `ingots` or begin
 
 For a casting-table result to heat, it must match a configured material (or the legacy `casting_heat_ingots` tag), pass Tinkers' `MeltingRecipeLookup.canMelt` check, and have an allowed heat source directly below the table. The heat sources are fire, soul fire, lava, and magma blocks. The casting preview and completed cast run through the same conversion logic.
 
-One heated item is registered for each unique configured material path before the item registry freezes. Where an appropriately tagged Overgeared heated ingot exists, it is used. Otherwise, the compatibility item is used and stores the source ingot ID in a synced data component.
+One heated item is registered for each unique configured material path before the item registry freezes. Where an appropriately tagged Overgeared heated ingot exists, it is used. Otherwise, the compatibility item is used. Every heated casting output stores the cold source ingot ID in a synced data component. Overgeared's quenching and timer-cooling paths read that component to restore the exact source item without requiring a fixed cooling recipe for every ingot.
+
+The cooling timer starts on the first player-inventory or container tick; time spent as a newly dropped item does not start it. Once started, the timer continues if dropped. Quenching it with water or a water cauldron cools it immediately.
 
 ## Known limits
 

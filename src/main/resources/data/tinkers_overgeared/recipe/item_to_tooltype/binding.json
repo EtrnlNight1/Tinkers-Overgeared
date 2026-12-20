@@ -1,0 +1,9 @@
+{
+  "type": "overgeared:item_to_tooltype",
+  "item": [
+    {
+      "item": "tconstruct:tool_binding"
+    }
+  ],
+  "tooltype": "binding"
+}

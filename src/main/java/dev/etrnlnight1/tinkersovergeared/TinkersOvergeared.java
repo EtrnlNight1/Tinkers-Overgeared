@@ -46,13 +46,8 @@ public final class TinkersOvergeared {
             SERIALIZERS.register("mapped_part", () -> LoadableRecipeSerializer.of(MappedPartRecipe.LOADER));
     static final DeferredHolder<Item, Item> POOR_HEAD = testPart("poor_iron_small_axe_head", "poor");
     static final DeferredHolder<Item, Item> EXPERT_HEAD = testPart("expert_iron_small_axe_head", "expert");
-    static final DeferredHolder<Item, Item> POOR_HANDLE = testPart("poor_iron_tool_handle", "poor");
-    static final DeferredHolder<Item, Item> EXPERT_HANDLE = testPart("expert_iron_tool_handle", "expert");
-    static final DeferredHolder<Item, Item> POOR_BINDING = testPart("poor_iron_tool_binding", "poor");
-    static final DeferredHolder<Item, Item> EXPERT_BINDING = testPart("expert_iron_tool_binding", "expert");
     public static final DeferredHolder<Item, Item> CREATIVE_PERFECT_HAMMER =
             ITEMS.registerSimpleItem("creative_perfect_hammer");
-    static final String[] PART_IDS = {"poor_iron_small_axe_head","expert_iron_small_axe_head","poor_iron_tool_handle","expert_iron_tool_handle","poor_iron_tool_binding","expert_iron_tool_binding"};
 
     private static DeferredHolder<Item, Item> testPart(String id, String quality) {
         return ITEMS.register(id, () -> new Item(new Item.Properties()
@@ -66,8 +61,6 @@ public final class TinkersOvergeared {
                 .icon(() -> new ItemStack(EXPERT_HEAD.get()))
                 .displayItems((parameters, output) -> {
                     output.accept(POOR_HEAD.get()); output.accept(EXPERT_HEAD.get());
-                    output.accept(POOR_HANDLE.get()); output.accept(EXPERT_HANDLE.get());
-                    output.accept(POOR_BINDING.get()); output.accept(EXPERT_BINDING.get());
                     output.accept(CREATIVE_PERFECT_HAMMER.get());
                 }).build();
     }

@@ -6,6 +6,9 @@
     "needs_minigame":  true,
     "has_polishing":  true,
     "need_quenching":  true,
+    "blueprint":  [
+                      "handle"
+                  ],
     "pattern":  [
                     "#",
                     " ",

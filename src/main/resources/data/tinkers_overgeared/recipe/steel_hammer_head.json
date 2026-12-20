@@ -1,0 +1,29 @@
+{
+    "type":  "overgeared:forging",
+    "category": "tool_heads",
+    "hammering":  3,
+    "has_quality":  true,
+    "needs_minigame":  true,
+    "has_polishing":  false,
+    "need_quenching":  true,
+    "pattern":  [
+                    "# ",
+                    " #"
+                ],
+    "key":  {
+                "#":  {
+                          "tag":  "tinkers_overgeared:steel_forge_stock",
+                          "requires_heated":  true
+                      }
+            },
+    "result":  {
+                   "components":  {
+                                      "minecraft:custom_data":  {
+                                                                    "Material":  "tconstruct:steel"
+                                                                }
+                                  },
+                   "id":  "tconstruct:hammer_head",
+                   "count":  1
+               },
+    "show_notification":  true
+}

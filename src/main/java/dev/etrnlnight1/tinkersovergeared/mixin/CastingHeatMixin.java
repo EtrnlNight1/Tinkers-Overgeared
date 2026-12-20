@@ -1,0 +1,71 @@
+package dev.etrnlnight1.tinkersovergeared.mixin;
+
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import slimeknights.tconstruct.library.recipe.casting.ICastingRecipe;
+import slimeknights.tconstruct.library.recipe.casting.ICastingContainer;
+import slimeknights.tconstruct.smeltery.TinkerSmeltery;
+import slimeknights.tconstruct.smeltery.block.entity.CastingBlockEntity;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Redirect;
+
+/** Turns eligible Tinkers ingot casts into Overgeared hot ingots over tagged heat sources. */
+@Mixin(CastingBlockEntity.class)
+abstract class CastingHeatMixin {
+    private static final TagKey<Block> CASTING_HEAT_SOURCES = TagKey.create(
+            Registries.BLOCK,
+            ResourceLocation.fromNamespaceAndPath("tinkers_overgeared", "casting_heat_sources"));
+    private static final TagKey<Item> CASTING_HEAT_INGOTS = TagKey.create(
+            Registries.ITEM,
+            ResourceLocation.fromNamespaceAndPath("tinkers_overgeared", "casting_heat_ingots"));
+    private static final TagKey<Item> OVERGEARED_HEATED_METALS = TagKey.create(
+            Registries.ITEM,
+            ResourceLocation.fromNamespaceAndPath("overgeared", "heated_metals"));
+
+    @Redirect(
+            method = {"serverTick", "getRecipeOutput"},
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lslimeknights/tconstruct/library/recipe/casting/ICastingRecipe;assemble(Lslimeknights/tconstruct/library/recipe/casting/ICastingContainer;Lnet/minecraft/core/HolderLookup$Provider;)Lnet/minecraft/world/item/ItemStack;"))
+    private ItemStack tinkersOvergeared$heatCastOutput(ICastingRecipe recipe, ICastingContainer input,
+                                                       HolderLookup.Provider registries) {
+        ItemStack output = recipe.assemble(input, registries);
+        BlockEntity castingTable = (BlockEntity) (Object) this;
+        BlockState tableState = castingTable.getBlockState();
+        if (output.isEmpty() || !(tableState.is(TinkerSmeltery.searedTable.get())
+                || tableState.is(TinkerSmeltery.scorchedTable.get()))) {
+            return output;
+        }
+
+        Level level = castingTable.getLevel();
+        BlockState heatSource = level == null ? null : level.getBlockState(castingTable.getBlockPos().below());
+        if (heatSource == null || !heatSource.is(CASTING_HEAT_SOURCES) || !output.is(CASTING_HEAT_INGOTS)) {
+            return output;
+        }
+
+        ResourceLocation coldId = BuiltInRegistries.ITEM.getKey(output.getItem());
+        String path = coldId.getPath();
+        if (!path.endsWith("_ingot")) {
+            return output;
+        }
+
+        ResourceLocation heatedId = ResourceLocation.fromNamespaceAndPath("overgeared", "heated_" + path.substring(0, path.length() - "_ingot".length()) + "_ingot");
+        Item heatedItem = BuiltInRegistries.ITEM.get(heatedId);
+        if (heatedItem == null || heatedItem == net.minecraft.world.item.Items.AIR
+                || !heatedItem.builtInRegistryHolder().is(OVERGEARED_HEATED_METALS)) {
+            return output;
+        }
+
+        return output.transmuteCopy(heatedItem, output.getCount());
+    }
+}

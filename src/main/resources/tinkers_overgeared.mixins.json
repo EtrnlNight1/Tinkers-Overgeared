@@ -4,7 +4,8 @@
   "package": "dev.etrnlnight1.tinkersovergeared.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "TinkerStationQualityMixin"
+    "TinkerStationQualityMixin",
+    "CastingHeatMixin"
   ],
   "injectors": {
     "defaultRequire": 1

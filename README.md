@@ -1,108 +1,70 @@
-# Tinkers' Construct x Overgeared
+﻿# Tinkers' Construct x Overgeared
 
-A NeoForge compatibility mod that lets Overgeared forge Tinkers' parts and carries Overgeared quality into Tinkers' tools on Minecraft 1.21.1.
-
-The current prototype adds an Overgeared anvil recipe that shapes three heated iron ingots into a native Tinkers' Iron Small Axe Head. The result receives Overgeared's forging quality, heated, and unpolished components. When used in a **Hand Axe**, the compatibility averages quality across the three parts and applies the corresponding tool stat changes.
-
-> This is a prototype. Native Tinkers' parts continue to use the standard recipes, and part swapping or recipe viewer integration is not supported.
+A private NeoForge compatibility mod for Minecraft 1.21.1. It routes eligible Tinkers' metal ingots through Overgeared's heated anvil process and returns native Tinkers' parts, then carries Overgeared part quality into newly assembled Tinkers' tools.
 
 ## Requirements
 
-Install the compatibility jar and all required mods on both the client and the server:
+Install the compatibility jar and dependencies on both the client and server:
 
-| Dependency | Required version |
+| Dependency | Pinned version |
 | --- | --- |
 | Minecraft | 1.21.1 |
 | Java | 21 |
-| [NeoForge](https://neoforged.net/) | 21.1.268 or newer compatible release |
-| [Neo Tinkers' (experimental v40-exp.3)](https://www.curseforge.com/minecraft/mc-mods/neotinkers/files/10194664) | 1.21.1-3.12.1-v40-exp.3 (Alpha) |
-| [Neo Mantle](https://www.curseforge.com/minecraft/mc-mods/neomantle/files/10298224) | 1.21.1-1.21.0-v30 or compatible |
-| [Overgeared](https://www.curseforge.com/minecraft/mc-mods/overgeared/files/10268552) | 1.21.1-1.7.3 for NeoForge |
+| NeoForge | 21.1.268 |
+| [Neo Tinkers' (experimental v40-exp.3)](https://www.curseforge.com/minecraft/mc-mods/neotinkers/files/10194664) | 1.21.1-3.12.1-v40-exp.3 |
+| [Neo Mantle](https://www.curseforge.com/minecraft/mc-mods/neomantle/files/10298224) | 1.21.1-1.21.0-v30 |
+| [Overgeared](https://www.curseforge.com/minecraft/mc-mods/overgeared/files/10268552) | 1.21.1-1.7.3 NeoForge |
 
-The versions above are the versions pinned and used for development.
+## Included mechanics
 
-## Installation
+### Hot ingot casting
 
-The repository includes a CurseForge profile packaging task. A source build is also available for development.
+If an eligible ingot is cast on a Tinkers' casting table with a supported heat source directly underneath, the finished output becomes Overgeared's corresponding heated ingot. The preview and completed cast use the same rule. Campfires are excluded because they are not hot enough.
 
-### From a packaged profile
+By default, eligible ingots are iron, copper, and Tinkers' steel. Supported blocks are fire, soul fire, lava, and magma blocks. The block and item lists are data tags, so datapacks can extend them.
 
-Import the generated `.zip` in the CurseForge app:
+### Overgeared anvil recipes for Tinkers' parts
 
-1. Open Minecraft, then select **Import**.
-2. Choose the profile ZIP.
-3. Launch the generated profile.
+Overgeared's heated forging patterns output native Tinkers' parts with the correct material data:
 
-The profile manifest downloads NeoForge and the three dependency mods; the compatibility jar is stored in the profile's mod overrides.
-
-### Existing profile
-
-Place the compatibility jar from `build/libs/` in the profile's `mods` folder, alongside compatible NeoForge, Neo Tinkers', Neo Mantle, and Overgeared jars.
-
-## Making a Hand Axe
-
-Open the **Tinker Station** and select **Hand Axe**. Place one part in each slot.
-
-| Slot | Input |
+| Part | Materials |
 | --- | --- |
-| Top | Tinkers' Iron Small Axe Head forged on the Overgeared anvil, or another native Tinkers' Small Axe Head |
-| Lower left | A Tinkers' Tool Handle in the chosen material |
-| Right | A Tinkers' Tool Binding in the chosen material |
+| Pick head | Iron, copper, steel |
+| Small axe head (both mirrored patterns) | Iron, copper, steel |
+| Small blade | Iron, copper, steel |
+| Adze head (from the Overgeared shovel-head pattern) | Iron, copper, steel |
+| Hammer head | Copper, steel |
 
-The forged head already contains Tinkers' iron material data. The handle and binding keep their selected materials.
+The Overgeared minigame and its quality, polishing, quenching, and blueprint behavior are kept where the upstream forging recipe uses them. Matching blueprints are accepted but remain optional, as in Overgeared's current recipes. Each forging produces one Tinkers' part.
 
-## Quality test parts
+### Quality on assembled tools
 
-The `Tinkers x Overgeared Test Parts` creative tab contains Poor and Expert versions of the three Hand Axe parts. Their tooltips display the test quality assigned by this mod.
+When a new tool is assembled in the Tinker Station, the mod averages quality over nonempty part inputs. Parts without quality contribute zero. If no part has quality, the tool receives no quality adjustment. An unpolished part lowers the result by one tier. The quality multipliers are applied to tool durability and mining speed.
 
-For a tool assembled with test parts, the mod averages quality across the three inputs and rounds it to an Overgeared forging tier:
+Existing tools being modified are not recalculated, so quality multipliers are not applied repeatedly.
 
-| Average | Overgeared result |
-| --- | --- |
-| 0 | Poor |
-| 1 | Well |
-| 2 | Expert |
+## Coverage limits
 
-Native or unmarked parts contribute `0`. If any quality-bearing ingredient is unpolished, the resulting average is lowered by one tier, matching Overgeared's crafting penalty. The effective average is stored in the assembled tool's custom data and shown in its tooltip.
+This prototype covers direct Overgeared metal-head patterns with Tinkers counterparts. Tinkers broad axe heads and blades, handles, bindings, bow parts, armor parts, and statless arrow parts do not have direct matching Overgeared anvil recipes. Overgeared iron and copper plates do not match Tinkers' large-plate costs or quality flow cleanly, and Overgeared steel plate forging is disabled upstream.
 
-## Forging the Iron Small Axe Head
+This build is source-complete for the listed mechanics but still needs in-game validation with the pinned mod profile. In particular, test each heat source, the cast preview/output, every anvil pattern, material assignment, quality and polishing, quenching, tool stats, and save/reload behavior.
 
-Heat three iron ingots and shape them in the Overgeared smithing anvil using the axe head pattern. The [forging recipe](src/main/resources/data/tinkers_overgeared/recipe/iron_small_axe_head.json) outputs `tconstruct:small_axe_head` with its Iron material data. Overgeared adds the forging-quality data component to the result.
+## Install
 
-The [Hand Axe station layout](src/main/resources/data/tconstruct/tinkering/station_layouts/hand_axe.json) uses the native Tinkers' Small Axe Head slot. A Tinker Station hook reads Overgeared quality after the normal Hand Axe builder runs, preserving standard material combinations and handling whichever matching builder recipe Tinkers selects.
+For an existing profile, place `build/libs/tinkers-overgeared-1.21.1-0.1.4.jar` in its `mods` folder alongside the dependencies above.
 
-[MappedPartRecipe](src/main/java/dev/etrnlnight1/tinkersovergeared/MappedPartRecipe.java) operates only when at least one input part has quality data. Ordinary ungraded parts continue through Tinkers' standard recipe, so they receive no compatibility quality bonus or penalty.
+To generate an importable CurseForge profile ZIP, run the `curseForgeProfile` Gradle task; it places the ZIP in `build/distributions/`.
 
-## Building
+## Build
 
-Use JDK 21. The Gradle wrapper downloads Gradle and the pinned dependencies; no sibling repositories are required.
+Use a JDK 21 installation:
 
 ```bash
 # Linux or macOS
-./gradlew assemble
+./gradlew jar
 
 # Windows PowerShell
-.\gradlew.bat assemble
+.\gradlew.bat jar
 ```
 
-The compatibility jar is written to `build/libs/`.
-
-To build an importable CurseForge profile ZIP:
-
-```bash
-./gradlew curseForgeProfile
-```
-
-The ZIP is written to `build/distributions/`.
-
-For development, run `./gradlew runClient` or `./gradlew runServer`. Gradle extracts the bundled Neo Tinkers and Neo Mantle mod jars for compilation and development runs. Players should install the regular CurseForge downloads listed above.
-
-## Scope
-
-- Native Tinkers' Iron Small Axe Head forged through Overgeared
-- Overgeared quality propagation from the parts into Hand Axes
-- Ordinary ungraded Hand Axe construction remains neutral
-- Averaged quality propagation for the three test-capable slots
-- No part swapping
-- No recipe viewer integration
-- No general-purpose external-part mapping beyond the Hand Axe layout
+For development, use `runClient` or `runServer`. Gradle extracts bundled Neo Tinkers' and Neo Mantle jars for compilation and development; players should install the regular CurseForge downloads above.

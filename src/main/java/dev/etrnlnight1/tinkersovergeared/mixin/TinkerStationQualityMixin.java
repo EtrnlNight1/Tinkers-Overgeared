@@ -22,8 +22,6 @@ import javax.annotation.Nullable;
 /** Applies part quality after whichever native Tinkers builder recipe is selected. */
 @Mixin(TinkerStationBlockEntity.class)
 abstract class TinkerStationQualityMixin {
-    private static final ResourceLocation HAND_AXE = ResourceLocation.fromNamespaceAndPath("tconstruct", "hand_axe");
-
     @Shadow @Final private TinkerStationContainerWrapper inventoryWrapper;
     @Shadow @Nullable private LazyToolStack result;
 
@@ -31,29 +29,33 @@ abstract class TinkerStationQualityMixin {
     private void tinkersOvergeared$applyPartQuality(@Nullable Player player,
                                                     CallbackInfoReturnable<ItemStack> cir) {
         ItemStack original = cir.getReturnValue();
-        if (original.isEmpty() || !HAND_AXE.equals(BuiltInRegistries.ITEM.getKey(original.getItem()))) return;
+        if (original.isEmpty() || inventoryWrapper.getTinkerableStack().isEmpty()) return;
 
         int sum = 0;
         boolean hasQuality = false;
-        for (int i = 0; i < Math.min(3, inventoryWrapper.getInputCount()); i++) {
-            String quality = MappedPartRecipe.getQuality(inventoryWrapper.getInput(i));
+        int partCount = 0;
+        for (int i = 0; i < inventoryWrapper.getInputCount(); i++) {
+            ItemStack part = inventoryWrapper.getInput(i);
+            if (part.isEmpty()) continue;
+            partCount++;
+            String quality = MappedPartRecipe.getQuality(part);
             if (quality != null) {
                 hasQuality = true;
                 sum += MappedPartRecipe.qualityValue(quality);
             }
         }
-        if (!hasQuality) return;
-        sum = MappedPartRecipe.applyUnpolishedPenalty(sum, inventoryWrapper);
+        if (!hasQuality || partCount == 0) return;
+        sum = MappedPartRecipe.applyUnpolishedPenalty(sum, inventoryWrapper, partCount);
 
         ItemStack stack = original.copy();
         CustomData current = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
         CompoundTag tag = current == null ? new CompoundTag() : current.copyTag();
         if (tag.contains("tinkers_overgeared_quality_sum")) return;
         tag.putInt("tinkers_overgeared_quality_sum", sum);
-        tag.putInt("tinkers_overgeared_quality_parts", 3);
+        tag.putInt("tinkers_overgeared_quality_parts", partCount);
         stack.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA, CustomData.of(tag));
         MappedPartRecipe.applyOvergearedQuality(stack,
-                Math.max(0, Math.min(4, Math.round(sum / 3.0f))));
+                Math.max(0, Math.min(4, Math.round((float) sum / partCount))));
 
         result = LazyToolStack.from(stack);
         cir.setReturnValue(stack);

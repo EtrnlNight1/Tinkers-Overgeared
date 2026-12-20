@@ -1,11 +1,12 @@
 {
   "type": "overgeared:forging",
-  "category": "misc",
+  "category": "tool_heads",
   "hammering": 4,
   "has_quality": true,
   "needs_minigame": true,
   "has_polishing": true,
   "need_quenching": true,
+  "blueprint": ["axe"],
   "pattern": [
     "##",
     "# "

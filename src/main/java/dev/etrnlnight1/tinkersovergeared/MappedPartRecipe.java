@@ -147,6 +147,23 @@ public record MappedPartRecipe(ToolBuildingRecipe building, Ingredient input, IT
         return sum;
     }
 
+    /** Applies one quality tier of unpolished penalty per assembled tool part. */
+    @SuppressWarnings("unchecked")
+    public static int applyUnpolishedPenalty(int sum, ITinkerStationContainer station, int partCount) {
+        net.minecraft.core.component.DataComponentType<?> type =
+                net.minecraft.core.registries.BuiltInRegistries.DATA_COMPONENT_TYPE.get(
+                        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("overgeared", "polished"));
+        if (type == null) return sum;
+        var polishedType = (net.minecraft.core.component.DataComponentType<Boolean>) type;
+        for (int i = 0; i < station.getInputCount(); i++) {
+            ItemStack part = station.getInput(i);
+            if (!part.isEmpty() && Boolean.FALSE.equals(part.get(polishedType))) {
+                return Math.max(0, sum - Math.max(1, partCount));
+            }
+        }
+        return sum;
+    }
+
     @Nullable
     private ITinkerStationContainer mappedInputs(ITinkerStationContainer station) {
         List<IToolPart> parts = building.getToolParts();

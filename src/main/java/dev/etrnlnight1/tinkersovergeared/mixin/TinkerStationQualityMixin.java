@@ -1,6 +1,7 @@
 package dev.etrnlnight1.tinkersovergeared.mixin;
 
 import dev.etrnlnight1.tinkersovergeared.MappedPartRecipe;
+import dev.etrnlnight1.tinkersovergeared.TinkersOvergeared;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -39,6 +40,8 @@ abstract class TinkerStationQualityMixin {
                 : (lastRecipe instanceof MappedPartRecipe mapped ? mapped.building().getToolParts().size() : 0);
         if (partCount <= 0) return;
 
+        ItemStack stack = original.copy();
+        boolean hasCreators = TinkersOvergeared.setAssembledCreators(stack, inventoryWrapper, partCount);
         int sum = 0;
         boolean hasQuality = false;
         for (int i = 0; i < Math.min(partCount, inventoryWrapper.getInputCount()); i++) {
@@ -50,18 +53,24 @@ abstract class TinkerStationQualityMixin {
                 sum += MappedPartRecipe.qualityValue(quality);
             }
         }
-        if (!hasQuality) return;
+        if (!hasQuality) {
+            if (hasCreators) {
+                result = LazyToolStack.from(stack);
+                cir.setReturnValue(stack);
+            }
+            return;
+        }
         sum = MappedPartRecipe.applyUnpolishedPenalty(sum, inventoryWrapper, partCount);
 
-        ItemStack stack = original.copy();
         CustomData current = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
         CompoundTag tag = current == null ? new CompoundTag() : current.copyTag();
         if (tag.contains("tinkers_overgeared_quality_sum")) return;
         tag.putInt("tinkers_overgeared_quality_sum", sum);
         tag.putInt("tinkers_overgeared_quality_parts", partCount);
         stack.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA, CustomData.of(tag));
-        MappedPartRecipe.applyOvergearedQuality(stack,
-                Math.max(0, Math.min(4, Math.round((float) sum / partCount))));
+        int qualityTier = Math.max(0, Math.min(4, Math.round((float) sum / partCount)));
+        stack.set(TinkersOvergeared.ASSEMBLED_QUALITY, qualityTier);
+        MappedPartRecipe.applyOvergearedQuality(stack, qualityTier);
 
         result = LazyToolStack.from(stack);
         cir.setReturnValue(stack);

@@ -79,7 +79,10 @@ public record MappedPartRecipe(ToolBuildingRecipe building, Ingredient input, IT
         tag.putInt("tinkers_overgeared_quality_sum",sum);
         tag.putInt("tinkers_overgeared_quality_parts",partCount);
         stack.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA,CustomData.of(tag));
-        applyOvergearedQuality(stack, Math.max(0,Math.min(4,Math.round((float)sum / partCount))));
+        int qualityTier = Math.max(0,Math.min(4,Math.round((float)sum / partCount)));
+        stack.set(TinkersOvergeared.ASSEMBLED_QUALITY, qualityTier);
+        TinkersOvergeared.setAssembledCreators(stack, station, partCount);
+        applyOvergearedQuality(stack, qualityTier);
         return RecipeResult.success(LazyToolStack.from(stack));
     }
 

@@ -45,7 +45,7 @@ For dedicated servers, add `handle` and `binding` to Overgeared's server config 
 
 ### Quality on assembled tools
 
-When a new tool is assembled in the Tinker Station, the mod averages quality over nonempty part inputs. Parts without quality contribute zero. If no part has quality, the tool receives no quality adjustment. An unpolished part lowers the result by one tier. The quality multipliers are applied to tool durability and mining speed.
+When a new tool is assembled in the Tinker Station, the mod averages quality over nonempty part inputs. Parts without quality contribute zero. If no part has quality, the tool receives no quality adjustment. An unpolished part lowers the result by one tier. The assembled tool stores a synced quality tier and displays the resulting Overgeared quality name in its tooltip. The quality multipliers are applied to tool durability and mining speed.
 
 Existing tools being modified are not recalculated, so quality multipliers are not applied repeatedly.
 
@@ -53,11 +53,11 @@ Existing tools being modified are not recalculated, so quality multipliers are n
 
 This prototype covers every current Overgeared metal toolhead recipe that has a Tinkers counterpart, plus iron, copper, and steel tool handles and bindings. There is no iron hammer-head recipe in Overgeared. Tinkers broad axe heads and blades, bow parts, armor parts, and statless arrow parts do not have direct matching Overgeared anvil recipes. Overgeared plates do not match Tinkers' large-plate costs or quality flow cleanly.
 
-The current local 0.1.6 build reaches the main menu and loads a single-player world. The log shows the handle and binding blueprint types registered. Crafting a blueprint and testing the part quality progression remain in-world checks.
+The 0.1.7 build displays assembled tool quality using Overgeared's colored quality label and combines distinct creator names from the assembled parts into the tool's Made by tooltip.
 
 ## Install
 
-For an existing profile, place `build/libs/tinkers-overgeared-1.21.1-0.1.6.jar` in its `mods` folder alongside the dependencies above.
+For an existing profile, place `build/libs/tinkers-overgeared-1.21.1-0.1.7.jar` in its `mods` folder alongside the dependencies above.
 
 To generate an importable CurseForge profile ZIP, run the `curseForgeProfile` Gradle task; it places the ZIP in `build/distributions/`.
 

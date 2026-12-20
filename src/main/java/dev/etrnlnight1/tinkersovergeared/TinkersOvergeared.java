@@ -20,7 +20,11 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.ChatFormatting;
+import slimeknights.tconstruct.library.recipe.tinkerstation.ITinkerStationContainer;
 import slimeknights.mantle.recipe.helper.LoadableRecipeSerializer;
+
+import java.util.LinkedHashSet;
 
 @Mod(TinkersOvergeared.MOD_ID)
 public final class TinkersOvergeared {
@@ -38,6 +42,9 @@ public final class TinkersOvergeared {
     static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> TEST_PART_POLISHED =
             COMPONENTS.registerComponentType("test_part_polished", b -> b.persistent(Codec.BOOL)
                     .networkSynchronized(ByteBufCodecs.BOOL));
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> ASSEMBLED_QUALITY =
+            COMPONENTS.registerComponentType("assembled_quality", b -> b.persistent(Codec.INT)
+                    .networkSynchronized(ByteBufCodecs.INT));
 
     private static final DeferredRegister<RecipeSerializer<?>> SERIALIZERS =
             DeferredRegister.create(Registries.RECIPE_SERIALIZER, MOD_ID);
@@ -92,13 +99,40 @@ public final class TinkersOvergeared {
     private static void tooltip(ItemTooltipEvent event) {
         String q=event.getItemStack().get(PART_QUALITY);
         if(q!=null) event.getToolTip().add(Component.literal("Test quality: "+q+" (unpolished)"));
-        if(event.getItemStack().has(net.minecraft.core.component.DataComponents.CUSTOM_DATA)) {
-            var data=event.getItemStack().get(net.minecraft.core.component.DataComponents.CUSTOM_DATA).copyTag();
-            if(data.contains("tinkers_overgeared_quality_sum")) {
-                double avg=data.getInt("tinkers_overgeared_quality_sum")
-                        /(double)Math.max(1,data.getInt("tinkers_overgeared_quality_parts"));
-                event.getToolTip().add(Component.literal("Part quality average: "+String.format(java.util.Locale.ROOT,"%.2f",avg)+" (poor 0, expert 2; unpolished lowers it by 1 tier)"));
-            }
+        Integer assembledQuality = event.getItemStack().get(ASSEMBLED_QUALITY);
+        if (assembledQuality != null) {
+            String qualityKey = switch (Math.max(0, Math.min(4, assembledQuality))) {
+                case 0 -> "poor";
+                case 1 -> "well";
+                case 2 -> "expert";
+                case 3 -> "perfect";
+                default -> "master";
+            };
+            ChatFormatting color = switch (Math.max(0, Math.min(4, assembledQuality))) {
+                case 0 -> ChatFormatting.RED;
+                case 1 -> ChatFormatting.YELLOW;
+                case 2 -> ChatFormatting.BLUE;
+                case 3 -> ChatFormatting.GOLD;
+                default -> ChatFormatting.LIGHT_PURPLE;
+            };
+            event.getToolTip().add(Math.min(1, event.getToolTip().size()),
+                    Component.translatable("tooltip.overgeared." + qualityKey).withStyle(color));
         }
+    }
+
+    @SuppressWarnings("unchecked")
+    public static boolean setAssembledCreators(ItemStack result, ITinkerStationContainer station, int partCount) {
+        var rawType = net.minecraft.core.registries.BuiltInRegistries.DATA_COMPONENT_TYPE.get(
+                ResourceLocation.fromNamespaceAndPath("overgeared", "creator"));
+        if (rawType == null) return false;
+        DataComponentType<String> creatorType = (DataComponentType<String>) rawType;
+        LinkedHashSet<String> creators = new LinkedHashSet<>();
+        for (int i = 0; i < Math.min(partCount, station.getInputCount()); i++) {
+            String creator = station.getInput(i).get(creatorType);
+            if (creator != null && !creator.isBlank()) creators.add(creator);
+        }
+        if (creators.isEmpty()) return false;
+        result.set(creatorType, String.join(", ", creators));
+        return true;
     }
 }

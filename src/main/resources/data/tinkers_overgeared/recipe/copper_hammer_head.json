@@ -4,7 +4,7 @@
     "hammering":  3,
     "has_quality":  true,
     "needs_minigame":  true,
-    "has_polishing":  false,
+    "has_polishing":  true,
     "need_quenching":  true,
     "pattern":  [
                     "# ",

@@ -2,11 +2,11 @@
 
 A private NeoForge compatibility mod for Minecraft 1.21.1. It routes eligible Tinkers' metal ingots through Overgeared's heated anvil process and returns native Tinkers' parts, then carries Overgeared part quality into newly assembled Tinkers' tools.
 
-## Requirements
+## Developed and tested against
 
-Install the compatibility jar and dependencies on both the client and server:
+The compatibility mod and its dependencies were developed and tested together with these versions. Install the same versions on both the client and server:
 
-| Dependency | Pinned version |
+| Dependency | Version |
 | --- | --- |
 | Minecraft | 1.21.1 |
 | Java | 21 |
@@ -14,6 +14,10 @@ Install the compatibility jar and dependencies on both the client and server:
 | [Neo Tinkers'](https://www.curseforge.com/minecraft/mc-mods/neotinkers/files/10422682) | 1.21.1-3.12.1-v41 |
 | [Neo Mantle](https://www.curseforge.com/minecraft/mc-mods/neomantle/files/10422731) | 1.21.1-1.21.0-v31 |
 | [Overgeared](https://www.curseforge.com/minecraft/mc-mods/overgeared/files/10437022) | 1.21.1-1.7.5 NeoForge |
+
+Other versions may work, but have not been verified and are not guaranteed to be compatible.
+
+Overgeared's steel registration is redirected by a Mixin in this compatibility mod, and higher-priority data overrides replace its steel recipe and tag references. This keeps the stock Overgeared jar installed while using only `tconstruct:steel_ingot` as the registered steel ingot.
 
 ## Included mechanics
 
@@ -57,7 +61,7 @@ The 0.1.7 build displays assembled tool quality using Overgeared's colored quali
 
 ## Install
 
-For an existing profile, place `build/libs/tinkers-overgeared-1.21.1-0.1.7.jar` in its `mods` folder alongside the dependencies above.
+For an existing profile, place `build/libs/tinkers-overgeared-1.21.1-0.2.1.jar` in its `mods` folder alongside the stock dependencies above. The `curseForgeProfile` task builds an importable profile ZIP using the stock Overgeared download.
 
 To generate an importable CurseForge profile ZIP, run the `curseForgeProfile` Gradle task; it places the ZIP in `build/distributions/`.
 
@@ -73,4 +77,4 @@ Use a JDK 21 installation:
 .\gradlew.bat jar
 ```
 
-For development, use `runClient` or `runServer`. Gradle extracts bundled Neo Tinkers' and Neo Mantle jars for compilation and development; players should install the regular CurseForge downloads above.
+For development, use `runClient` or `runServer`. Gradle extracts Neo Tinkers' and Neo Mantle jars for compilation and development, and generates data overrides from the pinned Overgeared jar for local runs and profile packaging.

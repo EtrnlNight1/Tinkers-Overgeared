@@ -42,6 +42,10 @@ configurations {
         canBeConsumed = false
         transitive = false
     }
+    overgearedBundle {
+        canBeConsumed = false
+        transitive = false
+    }
 }
 
 def unpackNeoTinkers = tasks.register('unpackNeoTinkers', Sync) {
@@ -77,8 +81,42 @@ dependencies {
     implementation files(unpackNeoTinkers.map { it.destinationDir.toPath().resolve('NeoTinkers.jar') })
     mantleBundle "curse.maven:neomantle-1809664:${neomantle_file}"
     implementation files(unpackMantle.map { it.destinationDir.toPath().resolve('NeoMantle.jar') })
-    runtimeOnly "curse.maven:overgeared-1277786:${overgeared_file}"
+    overgearedBundle "curse.maven:overgeared-1277786:${overgeared_file}"
+    compileOnly files(configurations.overgearedBundle)
+    runtimeOnly files(configurations.overgearedBundle)
 }
+
+def overgearedSteelOverrides = layout.buildDirectory.dir('generated/resources/overgeared-steel-overrides')
+def rewriteOvergearedSteelData = tasks.register('rewriteOvergearedSteelData') {
+    group = 'build setup'
+    description = 'Adds higher-priority Overgeared data resources that use Tinkers steel.'
+    inputs.files(configurations.overgearedBundle)
+    outputs.dir(overgearedSteelOverrides)
+    doLast {
+        def outputDir = overgearedSteelOverrides.get().asFile
+        delete(outputDir)
+        outputDir.mkdirs()
+        def oldId = 'overgeared:steel_ingot'
+        def newId = 'tconstruct:steel_ingot'
+        configurations.overgearedBundle.singleFile.withInputStream { input ->
+            new java.util.zip.ZipInputStream(input).withCloseable { zip ->
+                for (def entry = zip.nextEntry; entry != null; entry = zip.nextEntry) {
+                    if (!entry.directory && entry.name.startsWith('data/') && entry.name.endsWith('.json')) {
+                        String contents = new String(zip.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)
+                        String rewritten = contents.replace(oldId, newId)
+                        if (rewritten != contents) {
+                            def destination = new File(outputDir, entry.name)
+                            destination.parentFile.mkdirs()
+                            destination.setText(rewritten, 'UTF-8')
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+sourceSets.main.resources.srcDir(overgearedSteelOverrides)
+tasks.named('processResources').configure { dependsOn rewriteOvergearedSteelData }
 
 processResources {
     inputs.property 'mod_version', mod_version

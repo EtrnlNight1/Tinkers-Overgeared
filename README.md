@@ -1,75 +1,91 @@
-﻿# Tinkers' Construct x Overgeared
+# Tinkers' Construct × Overgeared
 
-A private NeoForge compatibility mod for Minecraft 1.21.1. It routes eligible Tinkers' metal ingots through Overgeared's heated anvil process and returns native Tinkers' parts, then carries Overgeared part quality into newly assembled Tinkers' tools.
+**A NeoForge compatibility mod that connects Tinkers' metalworking with Overgeared's heated forging system.**
 
-## Developed and tested against
+Cast eligible Tinkers ingots on a heated casting table, forge native Tinkers parts at an Overgeared anvil, and carry part quality into newly assembled Tinkers tools.
 
-The compatibility mod and its dependencies were developed and tested together with these versions. Install the same versions on both the client and server:
+**Minecraft:** 1.21.1
+**Mod loader:** NeoForge 21.1.268
+**Current mod version:** 0.2.2
+**Status:** Prototype
 
-| Dependency | Version |
-| --- | --- |
-| Minecraft | 1.21.1 |
-| Java | 21 |
-| NeoForge | 21.1.268 |
-| [Neo Tinkers'](https://www.curseforge.com/minecraft/mc-mods/neotinkers/files/10422682) | 1.21.1-3.12.1-v41 |
-| [Neo Mantle](https://www.curseforge.com/minecraft/mc-mods/neomantle/files/10422731) | 1.21.1-1.21.0-v31 |
-| [Overgeared](https://www.curseforge.com/minecraft/mc-mods/overgeared/files/10437022) | 1.21.1-1.7.5 NeoForge |
+## What it adds
 
-Other versions may work, but have not been verified and are not guaranteed to be compatible.
+### Heated casting
 
-Overgeared's steel registration is redirected by a Mixin in this compatibility mod, and higher-priority data overrides replace its steel recipe and tag references. This keeps the stock Overgeared jar installed while using only `tconstruct:steel_ingot` as the registered steel ingot.
+- Recognizes configured metals from ingot tags and converts eligible casting-table outputs into heated ingots.
+- Supports fire, soul fire, lava, and magma blocks beneath the casting table.
+- Uses existing Overgeared heated items when available, with compatibility-owned heated items for additional materials.
+- Stores the original cold ingot ID on each heated stack, so quenching or timer cooling restores the exact source item.
+- Generates heated textures for recognized Neo Tinkers ingots while preserving fallback textures for unknown materials.
 
-## Included mechanics
+### Native Tinkers parts through Overgeared anvils
 
-### Hot ingot casting
+The mod provides Overgeared forging recipes that output real Tinkers parts with the correct material:
 
-If an eligible ingot is cast on a Tinkers' casting table with a supported heat source directly underneath, the finished output becomes a heated ingot. The preview and completed cast use the same rule. Campfires are excluded because they are not hot enough.
-
-Eligibility requires a configured metal name, membership in an aggregate or material-specific ingot tag, and a Tinkers melting recipe for the cold item. Existing Overgeared heated items are used where available. Otherwise, the mod returns a generated heated item carrying the cold source item ID. This item is also added to Overgeared's `heated_metals` tag. Supported blocks are fire, soul fire, lava, and magma blocks. Campfires are excluded.
-
-The build generates heated textures from Tinkers ingot textures when present. Materials without a Tinkers source texture currently use Overgeared's heated iron sprite. The heated stack stores its cold source item ID, so quenching or timer cooling restores the exact item that was cast.
-
-### Overgeared anvil recipes for Tinkers' parts
-
-Overgeared's heated forging patterns output native Tinkers' parts with the correct material data:
-
-| Part | Materials |
+| Tinkers part | Supported materials |
 | --- | --- |
 | Pick head | Iron, copper, steel |
-| Small axe head (both mirrored patterns) | Iron, copper, steel |
+| Small axe head | Iron, copper, steel |
 | Small blade | Iron, copper, steel |
-| Adze head (from the Overgeared shovel-head pattern) | Iron, copper, steel |
+| Adze head | Iron, copper, steel |
 | Hammer head | Iron, copper, steel |
 | Tool handle | Iron, copper, steel |
 | Tool binding | Iron, copper, steel |
 
-Iron hammer heads now use the same two-ingot diagonal pattern as copper and steel. Copper and steel Tinkers' hammer heads can also be crafted into their matching Overgeared smithing hammers; the recipes check the part's Tinkers material data and carry Overgeared quality through crafting.
+Each forging pattern uses Overgeared's anvil minigame and quality rules. Optional handle and binding blueprints allow normal blueprint quality progression; without a matching blueprint, their quality is capped at **Well**.
 
-The Overgeared minigame and its quality, polishing, quenching, and blueprint behavior are kept where the forging recipe uses them. Handle and binding recipes accept optional dedicated blueprints. Without a matching blueprint, Overgeared caps their quality at Well; matching blueprints allow normal blueprint quality progression. Both types use Overgeared's generic blueprint item and shared texture. A binding uses two heated ingots with one empty slot between them horizontally; a handle uses the same spaced pattern vertically. Each produces two parts, so both recipes cost one ingot per part. Overgeared accepts each pattern anywhere in the anvil grid; it does not rotate the patterns.
+Copper and steel Tinkers hammer heads can also be forged into matching Overgeared smithing hammers. The recipes preserve the part's Tinkers material and Overgeared quality.
 
-For dedicated servers, add `handle` and `binding` to Overgeared's server config `availableToolTypes` list so the client blueprint workbench can show both types.
+### Tool quality
 
-### Quality on assembled tools
+When a tool is assembled at a Tinker Station:
 
-When a new tool is assembled in the Tinker Station, the mod averages quality over nonempty part inputs. Parts without quality contribute zero. If no part has quality, the tool receives no quality adjustment. An unpolished part lowers the result by one tier. The assembled tool stores a synced quality tier and displays the resulting Overgeared quality name in its tooltip. The quality multipliers are applied to tool durability and mining speed.
+- Nonempty parts contribute their Overgeared quality tier to the average.
+- Parts without quality contribute zero.
+- An unpolished part lowers the result by one tier.
+- The assembled tool receives a synced quality tier that appears in its tooltip.
+- Quality multipliers affect tool durability and mining speed.
 
-Existing tools being modified are not recalculated, so quality multipliers are not applied repeatedly.
+Existing tools are not recalculated when modified.
 
-## Coverage limits
+## Requirements
 
-This prototype covers every current Overgeared metal toolhead recipe that has a Tinkers counterpart, plus iron, copper, and steel tool handles and bindings. There is no iron hammer-head recipe in Overgeared. Tinkers broad axe heads and blades, bow parts, armor parts, and statless arrow parts do not have direct matching Overgeared anvil recipes. Overgeared plates do not match Tinkers' large-plate costs or quality flow cleanly.
+Install these dependencies on both the client and server:
 
-The 0.1.7 build displays assembled tool quality using Overgeared's colored quality label and combines distinct creator names from the assembled parts into the tool's Made by tooltip.
+| Dependency | Tested version |
+| --- | --- |
+| Minecraft | 1.21.1 |
+| Java | 21 |
+| NeoForge | 21.1.268 |
+| [Neo Tinkers](https://www.curseforge.com/minecraft/mc-mods/neotinkers/files/10422682) | 1.21.1-3.12.1-v41 |
+| [Neo Mantle](https://www.curseforge.com/minecraft/mc-mods/neomantle/files/10422731) | 1.21.1-1.21.0-v31 |
+| [Overgeared](https://www.curseforge.com/minecraft/mc-mods/overgeared/files/10437022) | 1.21.1-1.7.5 NeoForge |
 
-## Install
+Other versions may work, but they are not guaranteed to be compatible.
 
-For an existing profile, place `build/libs/tinkers-overgeared-1.21.1-0.2.2.jar` in its `mods` folder alongside the stock dependencies above. The `curseForgeProfile` task builds an importable profile ZIP using the stock Overgeared download.
+## Installation
 
-To generate an importable CurseForge profile ZIP, run the `curseForgeProfile` Gradle task; it places the ZIP in `build/distributions/`.
+1. Install NeoForge for Minecraft 1.21.1.
+2. Install Neo Tinkers, Neo Mantle, and Overgeared.
+3. Copy `tinkers-overgeared-1.21.1-0.2.2.jar` into your profile's `mods` folder.
+4. Start the game or server.
 
-## Build
+For dedicated servers, add `handle` and `binding` to Overgeared's `availableToolTypes` server config list. This lets the client blueprint workbench expose both compatibility tool types.
 
-Use a JDK 21 installation:
+### CurseForge profile
+
+Build an importable CurseForge profile with:
+
+```bash
+./gradlew curseForgeProfile
+```
+
+The generated ZIP is written to `build/distributions/` and includes the pinned dependency downloads in its manifest.
+
+## Build from source
+
+Use JDK 21:
 
 ```bash
 # Linux or macOS
@@ -79,11 +95,26 @@ Use a JDK 21 installation:
 .\gradlew.bat jar
 ```
 
-For development, use `runClient` or `runServer`. Gradle extracts Neo Tinkers' and Neo Mantle jars for compilation and development, and generates data overrides from the pinned Overgeared jar for local runs and profile packaging.
+The compiled mod jar is written to `build/libs/`.
 
-## Heat texture preview tool
+Run a development client or server:
 
-The standalone mapper can turn any PNG into a heated texture preview without knowing the item's registry ID. It preserves dimensions and transparency. Example in Windows PowerShell:
+```bash
+./gradlew runClient
+./gradlew runServer
+```
+
+Gradle extracts the pinned Neo Tinkers and Neo Mantle jars for compilation and development, while generated heated-ingot resources and Overgeared data overrides are added during the build.
+
+## Technical documentation
+
+- [Metal ingot detection](docs/metal-ingot-detection.md) — material rules, casting eligibility, and cooling behavior
+- [Heat texture engine](docs/heat-texture-engine.md) — pixel mapping and build-time texture generation
+- [Version 0.2.2 notes](versions/0.2.2.md) — changes, verification, and known limits
+
+## Heat texture preview
+
+The standalone heat texture preview tool accepts any PNG and does not require an item ID:
 
 ```powershell
 .\gradlew.bat heatTexture `
@@ -91,4 +122,26 @@ The standalone mapper can turn any PNG into a heated texture preview without kno
   "-PheatOutput=D:\textures\steel_ingot_heated_preview.png"
 ```
 
-The tool is for reviewing the color transform. The final item-to-texture mappings and atlas integration remain separate decisions; no runtime model scan or atlas replacement is used by this tool.
+This command only previews the color transform. Runtime item mappings and the build-generated texture resources are handled separately.
+
+## Coverage and limits
+
+The compatibility currently covers:
+
+- Every Overgeared metal toolhead recipe with a matching Tinkers counterpart
+- Iron, copper, and steel handles and bindings
+- Copper and steel Tinkers smithing hammers
+- Iron, copper, steel, and recognized material ingots where the required Tinkers melting route exists
+
+Not directly covered:
+
+- Tinkers broad axe heads and broad blades
+- Bows and armor parts
+- Statless arrow parts
+- Overgeared plates that do not match Tinkers part costs or quality behavior
+
+The metal detector is data-driven, but its rules are loaded from the mod jar and require a rebuild to change. Third-party material coverage and datapack-reloadable rules are outside the current prototype scope.
+
+## Steel compatibility
+
+Overgeared's steel registration is redirected by a mixin, and generated higher-priority data overrides replace its steel recipe and tag references. The stock Overgeared jar remains installed, but only `tconstruct:steel_ingot` is treated as the registered steel ingot.

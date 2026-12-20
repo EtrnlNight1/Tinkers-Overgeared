@@ -39,7 +39,7 @@ Overgeared's heated forging patterns output native Tinkers' parts with the corre
 
 Iron hammer heads now use the same two-ingot diagonal pattern as copper and steel. Copper and steel Tinkers' hammer heads can also be crafted into their matching Overgeared smithing hammers; the recipes check the part's Tinkers material data and carry Overgeared quality through crafting.
 
-The Overgeared minigame and its quality, polishing, quenching, and blueprint behavior are kept where the forging recipe uses them. Matching blueprints are accepted but remain optional for the head patterns. Handles and bindings do not require a blueprint. A binding uses two heated ingots in a horizontal line and produces two parts; a handle uses two heated ingots in a vertical line and produces two parts. Both recipes cost one ingot per part. Overgeared accepts each line anywhere in the anvil grid; it does not rotate the patterns.
+The Overgeared minigame and its quality, polishing, quenching, and blueprint behavior are kept where the forging recipe uses them. Matching blueprints are accepted but remain optional for the head patterns. Handles and bindings do not require a blueprint. A binding uses two heated ingots with one empty slot between them and produces two parts; a handle uses two heated ingots in a vertical line and produces two parts. Both recipes cost one ingot per part. Overgeared accepts each pattern anywhere in the anvil grid; it does not rotate the patterns.
 
 ### Quality on assembled tools
 

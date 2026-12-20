@@ -7,7 +7,7 @@
     "has_polishing":  true,
     "need_quenching":  true,
     "pattern":  [
-                    "##"
+                    "# #"
                 ],
     "key":  {
                 "#":  {

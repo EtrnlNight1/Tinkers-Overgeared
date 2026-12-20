@@ -94,7 +94,8 @@ public final class TinkersOvergeared {
         if(event.getItemStack().has(net.minecraft.core.component.DataComponents.CUSTOM_DATA)) {
             var data=event.getItemStack().get(net.minecraft.core.component.DataComponents.CUSTOM_DATA).copyTag();
             if(data.contains("tinkers_overgeared_quality_sum")) {
-                double avg=data.getInt("tinkers_overgeared_quality_sum")/(double)data.getInt("tinkers_overgeared_quality_parts");
+                double avg=data.getInt("tinkers_overgeared_quality_sum")
+                        /(double)Math.max(1,data.getInt("tinkers_overgeared_quality_parts"));
                 event.getToolTip().add(Component.literal("Part quality average: "+String.format(java.util.Locale.ROOT,"%.2f",avg)+" (poor 0, expert 2; unpolished lowers it by 1 tier)"));
             }
         }

@@ -17,7 +17,9 @@ import slimeknights.tconstruct.smeltery.TinkerSmeltery;
 import slimeknights.tconstruct.smeltery.block.entity.CastingBlockEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** Turns eligible Tinkers ingot casts into Overgeared hot ingots over tagged heat sources. */
 @Mixin(CastingBlockEntity.class)
@@ -33,13 +35,25 @@ abstract class CastingHeatMixin {
             ResourceLocation.fromNamespaceAndPath("overgeared", "heated_metals"));
 
     @Redirect(
-            method = {"serverTick", "getRecipeOutput"},
+            method = "serverTick",
             at = @At(
                     value = "INVOKE",
                     target = "Lslimeknights/tconstruct/library/recipe/casting/ICastingRecipe;assemble(Lslimeknights/tconstruct/library/recipe/casting/ICastingContainer;Lnet/minecraft/core/HolderLookup$Provider;)Lnet/minecraft/world/item/ItemStack;"))
     private ItemStack tinkersOvergeared$heatCastOutput(ICastingRecipe recipe, ICastingContainer input,
                                                        HolderLookup.Provider registries) {
-        ItemStack output = recipe.assemble(input, registries);
+        return tinkersOvergeared$heatedOutput(recipe.assemble(input, registries));
+    }
+
+    /** Re-evaluate the display result each time, since the heat block is not part of Tinkers' output cache key. */
+    @Inject(method = "getRecipeOutput", at = @At("RETURN"), cancellable = true)
+    private void tinkersOvergeared$refreshHeatedPreview(CallbackInfoReturnable<ItemStack> cir) {
+        ItemStack output = cir.getReturnValue();
+        if (output != null && !output.isEmpty()) {
+            cir.setReturnValue(tinkersOvergeared$heatedOutput(output));
+        }
+    }
+
+    private ItemStack tinkersOvergeared$heatedOutput(ItemStack output) {
         BlockEntity castingTable = (BlockEntity) (Object) this;
         BlockState tableState = castingTable.getBlockState();
         if (output.isEmpty() || !(tableState.is(TinkerSmeltery.searedTable.get())

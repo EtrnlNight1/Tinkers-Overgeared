@@ -8,6 +8,7 @@
     "need_quenching":  true,
     "pattern":  [
                     "#",
+                    " ",
                     "#"
                 ],
     "key":  {

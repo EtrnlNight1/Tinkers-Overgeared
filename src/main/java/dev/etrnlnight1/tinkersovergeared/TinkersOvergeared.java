@@ -35,6 +35,9 @@ public final class TinkersOvergeared {
     static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> PART_QUALITY =
             COMPONENTS.registerComponentType("part_quality", b -> b.persistent(Codec.STRING)
                     .networkSynchronized(ByteBufCodecs.STRING_UTF8));
+    static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> TEST_PART_POLISHED =
+            COMPONENTS.registerComponentType("test_part_polished", b -> b.persistent(Codec.BOOL)
+                    .networkSynchronized(ByteBufCodecs.BOOL));
 
     private static final DeferredRegister<RecipeSerializer<?>> SERIALIZERS =
             DeferredRegister.create(Registries.RECIPE_SERIALIZER, MOD_ID);
@@ -47,10 +50,14 @@ public final class TinkersOvergeared {
     static final DeferredHolder<Item, Item> EXPERT_HANDLE = testPart("expert_iron_tool_handle", "expert");
     static final DeferredHolder<Item, Item> POOR_BINDING = testPart("poor_iron_tool_binding", "poor");
     static final DeferredHolder<Item, Item> EXPERT_BINDING = testPart("expert_iron_tool_binding", "expert");
+    public static final DeferredHolder<Item, Item> CREATIVE_PERFECT_HAMMER =
+            ITEMS.registerSimpleItem("creative_perfect_hammer");
     static final String[] PART_IDS = {"poor_iron_small_axe_head","expert_iron_small_axe_head","poor_iron_tool_handle","expert_iron_tool_handle","poor_iron_tool_binding","expert_iron_tool_binding"};
 
     private static DeferredHolder<Item, Item> testPart(String id, String quality) {
-        return ITEMS.register(id, () -> new Item(new Item.Properties().component(PART_QUALITY, quality)));
+        return ITEMS.register(id, () -> new Item(new Item.Properties()
+                .component(PART_QUALITY, quality)
+                .component(TEST_PART_POLISHED, false)));
     }
 
     private static CreativeModeTab createTestTab() {
@@ -61,6 +68,7 @@ public final class TinkersOvergeared {
                     output.accept(POOR_HEAD.get()); output.accept(EXPERT_HEAD.get());
                     output.accept(POOR_HANDLE.get()); output.accept(EXPERT_HANDLE.get());
                     output.accept(POOR_BINDING.get()); output.accept(EXPERT_BINDING.get());
+                    output.accept(CREATIVE_PERFECT_HAMMER.get());
                 }).build();
     }
 
@@ -90,7 +98,7 @@ public final class TinkersOvergeared {
 
     private static void tooltip(ItemTooltipEvent event) {
         String q=event.getItemStack().get(PART_QUALITY);
-        if(q!=null) event.getToolTip().add(Component.literal("Test quality: "+q));
+        if(q!=null) event.getToolTip().add(Component.literal("Test quality: "+q+" (unpolished)"));
         if(event.getItemStack().has(net.minecraft.core.component.DataComponents.CUSTOM_DATA)) {
             var data=event.getItemStack().get(net.minecraft.core.component.DataComponents.CUSTOM_DATA).copyTag();
             if(data.contains("tinkers_overgeared_quality_sum")) {

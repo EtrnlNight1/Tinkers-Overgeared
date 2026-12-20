@@ -29,7 +29,9 @@ abstract class TinkerStationQualityMixin {
     private void tinkersOvergeared$applyPartQuality(@Nullable Player player,
                                                     CallbackInfoReturnable<ItemStack> cir) {
         ItemStack original = cir.getReturnValue();
-        if (original.isEmpty() || inventoryWrapper.getTinkerableStack().isEmpty()) return;
+        // The tool slot is empty during first assembly. Only skip when modifying
+        // an existing tool, since quality belongs to the parts being assembled.
+        if (original.isEmpty() || !inventoryWrapper.getTinkerableStack().isEmpty()) return;
 
         int sum = 0;
         boolean hasQuality = false;

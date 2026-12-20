@@ -132,19 +132,8 @@ public record MappedPartRecipe(ToolBuildingRecipe building, Ingredient input, IT
     }
 
     /** Overgeared lowers the resulting quality once when any ingredient is unpolished. */
-    @SuppressWarnings("unchecked")
     public static int applyUnpolishedPenalty(int sum, ITinkerStationContainer station) {
-        net.minecraft.core.component.DataComponentType<?> type =
-                net.minecraft.core.registries.BuiltInRegistries.DATA_COMPONENT_TYPE.get(
-                        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("overgeared", "polished"));
-        if (type == null) return sum;
-        var polishedType = (net.minecraft.core.component.DataComponentType<Boolean>) type;
-        for (int i = 0; i < Math.min(3, station.getInputCount()); i++) {
-            if (Boolean.FALSE.equals(station.getInput(i).get(polishedType))) {
-                return Math.max(0, sum - 3);
-            }
-        }
-        return sum;
+        return applyUnpolishedPenalty(sum, station, 3);
     }
 
     /** Applies one quality tier of unpolished penalty per assembled tool part. */
@@ -153,11 +142,14 @@ public record MappedPartRecipe(ToolBuildingRecipe building, Ingredient input, IT
         net.minecraft.core.component.DataComponentType<?> type =
                 net.minecraft.core.registries.BuiltInRegistries.DATA_COMPONENT_TYPE.get(
                         net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("overgeared", "polished"));
-        if (type == null) return sum;
-        var polishedType = (net.minecraft.core.component.DataComponentType<Boolean>) type;
+        var polishedType = type == null ? null
+                : (net.minecraft.core.component.DataComponentType<Boolean>) type;
         for (int i = 0; i < station.getInputCount(); i++) {
             ItemStack part = station.getInput(i);
-            if (!part.isEmpty() && Boolean.FALSE.equals(part.get(polishedType))) {
+            boolean unpolishedTestPart = part.has(TinkersOvergeared.PART_QUALITY)
+                    && !Boolean.TRUE.equals(part.get(TinkersOvergeared.TEST_PART_POLISHED));
+            boolean unpolishedOvergearedPart = polishedType != null && Boolean.FALSE.equals(part.get(polishedType));
+            if (!part.isEmpty() && (unpolishedTestPart || unpolishedOvergearedPart)) {
                 return Math.max(0, sum - Math.max(1, partCount));
             }
         }

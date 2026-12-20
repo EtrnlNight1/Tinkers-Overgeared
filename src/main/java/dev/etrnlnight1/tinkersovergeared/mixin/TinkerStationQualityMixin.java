@@ -1,9 +1,7 @@
 package dev.etrnlnight1.tinkersovergeared.mixin;
 
 import dev.etrnlnight1.tinkersovergeared.MappedPartRecipe;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
@@ -14,6 +12,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import slimeknights.tconstruct.library.tools.nbt.LazyToolStack;
+import slimeknights.tconstruct.library.recipe.tinkerstation.ITinkerStationRecipe;
+import slimeknights.tconstruct.library.recipe.tinkerstation.building.ToolBuildingRecipe;
 import slimeknights.tconstruct.tables.block.entity.inventory.TinkerStationContainerWrapper;
 import slimeknights.tconstruct.tables.block.entity.table.TinkerStationBlockEntity;
 
@@ -24,6 +24,7 @@ import javax.annotation.Nullable;
 abstract class TinkerStationQualityMixin {
     @Shadow @Final private TinkerStationContainerWrapper inventoryWrapper;
     @Shadow @Nullable private LazyToolStack result;
+    @Shadow @Nullable private ITinkerStationRecipe lastRecipe;
 
     @Inject(method = "calcResult", at = @At("RETURN"), cancellable = true)
     private void tinkersOvergeared$applyPartQuality(@Nullable Player player,
@@ -33,20 +34,23 @@ abstract class TinkerStationQualityMixin {
         // an existing tool, since quality belongs to the parts being assembled.
         if (original.isEmpty() || !inventoryWrapper.getTinkerableStack().isEmpty()) return;
 
+        int partCount = lastRecipe instanceof ToolBuildingRecipe building
+                ? building.getToolParts().size()
+                : (lastRecipe instanceof MappedPartRecipe mapped ? mapped.building().getToolParts().size() : 0);
+        if (partCount <= 0) return;
+
         int sum = 0;
         boolean hasQuality = false;
-        int partCount = 0;
-        for (int i = 0; i < inventoryWrapper.getInputCount(); i++) {
+        for (int i = 0; i < Math.min(partCount, inventoryWrapper.getInputCount()); i++) {
             ItemStack part = inventoryWrapper.getInput(i);
             if (part.isEmpty()) continue;
-            partCount++;
             String quality = MappedPartRecipe.getQuality(part);
             if (quality != null) {
                 hasQuality = true;
                 sum += MappedPartRecipe.qualityValue(quality);
             }
         }
-        if (!hasQuality || partCount == 0) return;
+        if (!hasQuality) return;
         sum = MappedPartRecipe.applyUnpolishedPenalty(sum, inventoryWrapper, partCount);
 
         ItemStack stack = original.copy();

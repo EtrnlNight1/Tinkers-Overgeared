@@ -59,8 +59,13 @@ def unpackNeoTinkers = tasks.register('unpackNeoTinkers', Sync) {
 }
 
 def unpackMantle = tasks.register('unpackMantle', Sync) {
-    from({ zipTree(configurations.mantleBundle.singleFile) }) {
-        include 'META-INF/neomantle/mod/NeoMantle-*.jar'
+    from({
+        def artifact = configurations.mantleBundle.singleFile
+        def embedded = zipTree(artifact).matching {
+            include 'META-INF/neomantle/mod/NeoMantle-*.jar'
+        }
+        return embedded.files ? embedded : files(artifact)
+    }) {
         eachFile { path = 'NeoMantle.jar' }
         includeEmptyDirs = false
     }

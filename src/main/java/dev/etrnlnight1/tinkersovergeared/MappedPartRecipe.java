@@ -43,7 +43,8 @@ public record MappedPartRecipe(ToolBuildingRecipe building, Ingredient input, IT
         // Leave ordinary native parts to the standard Tinkers recipe. This recipe
         // exists to carry quality from marked/Overgeared parts onto the tool.
         boolean hasQuality = false;
-        for (int i = 0; i < Math.min(3, station.getInputCount()); i++) {
+        int partCount = building.getToolParts().size();
+        for (int i = 0; i < Math.min(partCount, station.getInputCount()); i++) {
             if (getQuality(station.getInput(i)) != null) {
                 hasQuality = true;
                 break;
@@ -63,7 +64,8 @@ public record MappedPartRecipe(ToolBuildingRecipe building, Ingredient input, IT
         ItemStack stack=result.getResult().getStack();
         int sum=0;
         int qualityCount=0;
-        for(int i=0;i<3;i++) {
+        int partCount = building.getToolParts().size();
+        for(int i=0;i<partCount && i<station.getInputCount();i++) {
             String q=getQuality(station.getInput(i));
             if(q!=null) {
                 qualityCount++;
@@ -71,12 +73,13 @@ public record MappedPartRecipe(ToolBuildingRecipe building, Ingredient input, IT
             }
         }
         if(qualityCount==0) return result;
-        sum = applyUnpolishedPenalty(sum, station);
-        CompoundTag tag=new CompoundTag();
+        sum = applyUnpolishedPenalty(sum, station, partCount);
+        CustomData current = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        CompoundTag tag = current == null ? new CompoundTag() : current.copyTag();
         tag.putInt("tinkers_overgeared_quality_sum",sum);
-        tag.putInt("tinkers_overgeared_quality_parts",3);
+        tag.putInt("tinkers_overgeared_quality_parts",partCount);
         stack.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA,CustomData.of(tag));
-        applyOvergearedQuality(stack, Math.max(0,Math.min(4,Math.round(sum / 3.0f))));
+        applyOvergearedQuality(stack, Math.max(0,Math.min(4,Math.round((float)sum / partCount))));
         return RecipeResult.success(LazyToolStack.from(stack));
     }
 
@@ -133,7 +136,7 @@ public record MappedPartRecipe(ToolBuildingRecipe building, Ingredient input, IT
 
     /** Overgeared lowers the resulting quality once when any ingredient is unpolished. */
     public static int applyUnpolishedPenalty(int sum, ITinkerStationContainer station) {
-        return applyUnpolishedPenalty(sum, station, 3);
+        return applyUnpolishedPenalty(sum, station, station.getInputCount());
     }
 
     /** Applies one quality tier of unpolished penalty per assembled tool part. */
@@ -144,7 +147,7 @@ public record MappedPartRecipe(ToolBuildingRecipe building, Ingredient input, IT
                         net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("overgeared", "polished"));
         var polishedType = type == null ? null
                 : (net.minecraft.core.component.DataComponentType<Boolean>) type;
-        for (int i = 0; i < station.getInputCount(); i++) {
+        for (int i = 0; i < Math.min(partCount, station.getInputCount()); i++) {
             ItemStack part = station.getInput(i);
             boolean unpolishedTestPart = part.has(TinkersOvergeared.PART_QUALITY)
                     && !Boolean.TRUE.equals(part.get(TinkersOvergeared.TEST_PART_POLISHED));
@@ -170,7 +173,7 @@ public record MappedPartRecipe(ToolBuildingRecipe building, Ingredient input, IT
         ItemStack[] replacements = new ItemStack[station.getInputCount()];
         for (int i=0;i<replacements.length;i++) replacements[i]=station.getInput(i);
         replacements[slot]=part.withMaterial(material);
-        for(int i=0;i<3;i++) {
+        for(int i=0;i<parts.size() && i<station.getInputCount();i++) {
             ItemStack original=station.getInput(i);
             String quality=getQuality(original);
             if(quality==null) continue;

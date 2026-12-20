@@ -7,6 +7,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeInput;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -38,10 +39,10 @@ abstract class CastingHeatMixin {
             method = "serverTick",
             at = @At(
                     value = "INVOKE",
-                    target = "Lslimeknights/tconstruct/library/recipe/casting/ICastingRecipe;assemble(Lslimeknights/tconstruct/library/recipe/casting/ICastingContainer;Lnet/minecraft/core/HolderLookup$Provider;)Lnet/minecraft/world/item/ItemStack;"))
-    private ItemStack tinkersOvergeared$heatCastOutput(ICastingRecipe recipe, ICastingContainer input,
+                    target = "Lslimeknights/tconstruct/library/recipe/casting/ICastingRecipe;assemble(Lnet/minecraft/world/item/crafting/RecipeInput;Lnet/minecraft/core/HolderLookup$Provider;)Lnet/minecraft/world/item/ItemStack;"))
+    private ItemStack tinkersOvergeared$heatCastOutput(ICastingRecipe recipe, RecipeInput input,
                                                        HolderLookup.Provider registries) {
-        return tinkersOvergeared$heatedOutput(recipe.assemble(input, registries));
+        return tinkersOvergeared$heatedOutput(recipe.assemble((ICastingContainer) input, registries));
     }
 
     /** Re-evaluate the display result each time, since the heat block is not part of Tinkers' output cache key. */

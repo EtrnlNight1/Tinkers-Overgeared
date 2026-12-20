@@ -30,9 +30,9 @@ neoForge {
     }
 }
 
-// The pinned Neo Tinkers alpha and Neo Mantle v30 ship loaders containing the
-// actual mods. Use their inner jars for compilation and dev runs; players install
-// the normal CurseForge downloads.
+// Some Neo Tinkers CurseForge releases wrap the mod jar in a loader archive,
+// while current releases publish the mod jar directly. Normalize either form
+// to one compile-time jar; players install the normal CurseForge download.
 configurations {
     neoTinkersBundle {
         canBeConsumed = false
@@ -45,8 +45,13 @@ configurations {
 }
 
 def unpackNeoTinkers = tasks.register('unpackNeoTinkers', Sync) {
-    from({ zipTree(configurations.neoTinkersBundle.singleFile) }) {
-        include 'META-INF/neotinkers-bridge/mod/NeoTinkers-*.jar'
+    from({
+        def artifact = configurations.neoTinkersBundle.singleFile
+        def embedded = zipTree(artifact).matching {
+            include 'META-INF/neotinkers-bridge/mod/NeoTinkers-*.jar'
+        }
+        return embedded.files ? embedded : files(artifact)
+    }) {
         eachFile { path = 'NeoTinkers.jar' }
         includeEmptyDirs = false
     }

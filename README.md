@@ -33,11 +33,13 @@ Overgeared's heated forging patterns output native Tinkers' parts with the corre
 | Small axe head (both mirrored patterns) | Iron, copper, steel |
 | Small blade | Iron, copper, steel |
 | Adze head (from the Overgeared shovel-head pattern) | Iron, copper, steel |
-| Hammer head | Copper, steel |
+| Hammer head | Iron, copper, steel |
 | Tool handle | Iron, copper, steel |
 | Tool binding | Iron, copper, steel |
 
-The Overgeared minigame and its quality, polishing, quenching, and blueprint behavior are kept where the forging recipe uses them. Matching blueprints are accepted but remain optional for the head patterns. Handles and bindings do not require a blueprint. Each forging produces one Tinkers' part. Forged handles and bindings each consume one heated ingot, matching Tinkers' direct-cast cost of one ingot per part.
+Iron hammer heads now use the same two-ingot diagonal pattern as copper and steel. Copper and steel Tinkers' hammer heads can also be crafted into their matching Overgeared smithing hammers; the recipes check the part's Tinkers material data and carry Overgeared quality through crafting.
+
+The Overgeared minigame and its quality, polishing, quenching, and blueprint behavior are kept where the forging recipe uses them. Matching blueprints are accepted but remain optional for the head patterns. Handles and bindings do not require a blueprint. A binding uses two heated ingots in a horizontal line and produces two parts; a handle uses two heated ingots in a vertical line and produces two parts. Both recipes cost one ingot per part. Overgeared accepts each line anywhere in the anvil grid; it does not rotate the patterns.
 
 ### Quality on assembled tools
 
@@ -49,11 +51,11 @@ Existing tools being modified are not recalculated, so quality multipliers are n
 
 This prototype covers every current Overgeared metal toolhead recipe that has a Tinkers counterpart, plus iron, copper, and steel tool handles and bindings. There is no iron hammer-head recipe in Overgeared. Tinkers broad axe heads and blades, bow parts, armor parts, and statless arrow parts do not have direct matching Overgeared anvil recipes. Overgeared plates do not match Tinkers' large-plate costs or quality flow cleanly.
 
-The 0.1.5 build is validated to load to the CurseForge profile's main menu. Test each new handle/binding recipe and verify their material, quality, and polish transfer in the Tinker Station in-game.
+The 0.1.6 build is validated to load in the CurseForge profile without recipe parse errors. Test the iron hammer head and copper/steel hammer crafting paths in-world.
 
 ## Install
 
-For an existing profile, place `build/libs/tinkers-overgeared-1.21.1-0.1.5.jar` in its `mods` folder alongside the dependencies above.
+For an existing profile, place `build/libs/tinkers-overgeared-1.21.1-0.1.6.jar` in its `mods` folder alongside the dependencies above.
 
 To generate an importable CurseForge profile ZIP, run the `curseForgeProfile` Gradle task; it places the ZIP in `build/distributions/`.
 

@@ -1,0 +1,23 @@
+{
+  "type": "overgeared:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    {
+      "type": "neoforge:components",
+      "items": "tconstruct:hammer_head",
+      "components": {
+        "minecraft:custom_data": {
+          "Material": "tconstruct:steel"
+        }
+      },
+      "strict": false
+    },
+    {
+      "item": "minecraft:stick"
+    }
+  ],
+  "result": {
+    "id": "overgeared:smithing_hammer"
+  },
+  "show_notification": true
+}

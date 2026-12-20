@@ -7,7 +7,7 @@
     "has_polishing":  true,
     "need_quenching":  true,
     "pattern":  [
-                    "#"
+                    "##"
                 ],
     "key":  {
                 "#":  {
@@ -22,7 +22,7 @@
                                                                 }
                                   },
                    "id":  "tconstruct:tool_binding",
-                   "count":  1
+                   "count":  2
                },
     "show_notification":  true
 }

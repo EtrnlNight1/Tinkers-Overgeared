@@ -1,0 +1,29 @@
+{
+  "ingot_tag_paths": ["ingots", "ingots/"],
+  "periodic_table_metals": [
+    "lithium", "sodium", "potassium", "rubidium", "cesium", "caesium", "francium",
+    "beryllium", "magnesium", "calcium", "strontium", "barium", "radium",
+    "scandium", "titanium", "vanadium", "chromium", "manganese", "iron", "cobalt", "nickel", "copper", "zinc",
+    "yttrium", "zirconium", "niobium", "molybdenum", "technetium", "ruthenium", "rhodium", "palladium", "silver", "cadmium",
+    "hafnium", "tantalum", "tungsten", "rhenium", "osmium", "iridium", "platinum", "gold", "mercury",
+    "rutherfordium", "dubnium", "seaborgium", "bohrium", "hassium", "meitnerium", "darmstadtium", "roentgenium", "copernicium",
+    "aluminum", "aluminium", "gallium", "indium", "tin", "thallium", "lead", "bismuth", "nihonium", "flerovium", "moscovium", "livermorium",
+    "lanthanum", "cerium", "praseodymium", "neodymium", "promethium", "samarium", "europium", "gadolinium", "terbium", "dysprosium", "holmium", "erbium", "thulium", "ytterbium", "lutetium",
+    "actinium", "thorium", "protactinium", "uranium", "neptunium", "plutonium", "americium", "curium", "berkelium", "californium", "einsteinium", "fermium", "mendelevium", "nobelium", "lawrencium"
+  ],
+  "vanilla_and_common_materials": [
+    "netherite", "brass", "bronze", "steel", "electrum", "invar", "constantan", "pewter", "rose_gold", "pig_iron", "solder"
+  ],
+  "modded_and_extra_materials": [
+    "manyullyn", "hepatizon", "slimesteel", "soulsteel", "knightslime", "queens_slime", "cinderslime", "knightmetal", "amethyst_bronze",
+    "mithril", "mythril", "pyrium", "aeternium", "cincinnasite", "terminite", "thallasium",
+    "nethersteel", "netherite_zinc", "netherite_rose_quartz", "netheriterozequartzingot", "industrial_iron", "cast_iron"
+  ],
+  "include_ids": [],
+  "exclude_ids": [],
+  "excluded_words": [
+    "heated", "hot", "molten", "nugget", "dust", "ore", "raw", "scrap", "fake", "brick", "plate", "gear", "block", "sheet",
+    "ingot_cast", "cast_ingot", "casting", "mold", "mould", "pattern", "template", "blueprint", "die", "press", "stamp",
+    "tool", "hammer", "sword", "pickaxe", "axe", "helmet", "chestplate", "boots", "leggings", "crate", "bag", "bundle", "box", "storage"
+  ]
+}

@@ -104,7 +104,16 @@ def rewriteOvergearedSteelData = tasks.register('rewriteOvergearedSteelData') {
                     if (!entry.directory && entry.name.startsWith('data/') && entry.name.endsWith('.json')) {
                         String contents = new String(zip.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)
                         String rewritten = contents.replace(oldId, newId)
-                        if (rewritten != contents) {
+                        if (rewritten != contents && entry.name.matches('data/[^/]+/tags/items?/.*\\.json')) {
+                            def tag = new groovy.json.JsonSlurper().parseText(rewritten)
+                            def removed = new LinkedHashSet(tag.remove ?: [])
+                            removed.add(oldId)
+                            tag.remove = new ArrayList(removed)
+                            rewritten = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(tag)) + '\n'
+                        }
+                        if (rewritten != contents && !(entry.name in [
+                                'data/c/tags/item/ingots.json',
+                                'data/c/tags/item/ingots/steel.json'])) {
                             def destination = new File(outputDir, entry.name)
                             destination.parentFile.mkdirs()
                             destination.setText(rewritten, 'UTF-8')
@@ -117,6 +126,56 @@ def rewriteOvergearedSteelData = tasks.register('rewriteOvergearedSteelData') {
 }
 sourceSets.main.resources.srcDir(overgearedSteelOverrides)
 tasks.named('processResources').configure { dependsOn rewriteOvergearedSteelData }
+
+def heatTextureToolClasses = layout.buildDirectory.dir('tools/heat-texture-classes')
+tasks.register('compileHeatTextureTool', JavaCompile) {
+    group = 'build setup'
+    description = 'Compiles the standalone heat texture preview tool.'
+    source = files('tools/HeatTextureCli.java', 'tools/HeatTextureResourceGenerator.java',
+            'src/main/java/dev/etrnlnight1/tinkersovergeared/client/IngotHeatMapper.java')
+    classpath = files()
+    destinationDirectory = heatTextureToolClasses
+    options.release = 21
+}
+
+tasks.register('heatTexture', JavaExec) {
+    group = 'visualization'
+    description = 'Generate a heated PNG preview with -PheatInput=<png> -PheatOutput=<png>.'
+    dependsOn tasks.named('compileHeatTextureTool')
+    classpath = files(heatTextureToolClasses)
+    mainClass = 'dev.etrnlnight1.tinkersovergeared.tools.HeatTextureCli'
+    doFirst {
+        def input = providers.gradleProperty('heatInput').orNull
+        def output = providers.gradleProperty('heatOutput').orNull
+        if (!input || !output) throw new GradleException('Provide both -PheatInput and -PheatOutput PNG paths')
+        args = [input, output]
+    }
+}
+
+def heatedIngotResources = layout.buildDirectory.dir('generated/resources/heated-ingots')
+def heatedIngotRules = layout.projectDirectory.file('src/main/resources/tinkers_overgeared/metal_ingot_rules.json')
+tasks.register('generateHeatedIngotResources', JavaExec) {
+    group = 'build setup'
+    description = 'Generates heated item textures, models, and tags for configured metals.'
+    dependsOn tasks.named('compileHeatTextureTool'), unpackNeoTinkers
+    inputs.file(heatedIngotRules)
+    inputs.file(layout.buildDirectory.file('dependencies/neotinkers/NeoTinkers.jar'))
+    outputs.dir(heatedIngotResources)
+    classpath = files(heatTextureToolClasses)
+    mainClass = 'dev.etrnlnight1.tinkersovergeared.tools.HeatTextureResourceGenerator'
+    doFirst {
+        delete(heatedIngotResources)
+        def rules = new groovy.json.JsonSlurper().parse(heatedIngotRules.asFile)
+        def names = []
+        names.addAll(rules.periodic_table_metals ?: [])
+        names.addAll(rules.vanilla_and_common_materials ?: [])
+        names.addAll(rules.modded_and_extra_materials ?: [])
+        args = [layout.buildDirectory.file('dependencies/neotinkers/NeoTinkers.jar').get().asFile.absolutePath,
+                heatedIngotResources.get().asFile.absolutePath] + names
+    }
+}
+sourceSets.main.resources.srcDir(heatedIngotResources)
+tasks.named('processResources').configure { dependsOn tasks.named('generateHeatedIngotResources') }
 
 processResources {
     inputs.property 'mod_version', mod_version

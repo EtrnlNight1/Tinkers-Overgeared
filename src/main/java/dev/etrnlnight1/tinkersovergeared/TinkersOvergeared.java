@@ -1,6 +1,7 @@
 package dev.etrnlnight1.tinkersovergeared;
 
 import net.minecraft.core.registries.Registries;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.neoforged.bus.api.IEventBus;
@@ -25,12 +26,17 @@ import slimeknights.tconstruct.library.recipe.tinkerstation.ITinkerStationContai
 import slimeknights.mantle.recipe.helper.LoadableRecipeSerializer;
 
 import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import dev.etrnlnight1.tinkersovergeared.materials.HeatedIngotItem;
+import dev.etrnlnight1.tinkersovergeared.materials.MetalIngotDetector;
 
 @Mod(TinkersOvergeared.MOD_ID)
 public final class TinkersOvergeared {
     public static final String MOD_ID = "tinkers_overgeared";
     static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
     static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MOD_ID);
+    private static final Map<String, DeferredHolder<Item,Item>> HEATED_INGOTS = registerHeatedIngots();
     private static final DeferredRegister<CreativeModeTab> TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD_ID);
     private static final DeferredHolder<CreativeModeTab, CreativeModeTab> TEST_TAB =
@@ -42,6 +48,9 @@ public final class TinkersOvergeared {
     static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> TEST_PART_POLISHED =
             COMPONENTS.registerComponentType("test_part_polished", b -> b.persistent(Codec.BOOL)
                     .networkSynchronized(ByteBufCodecs.BOOL));
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> HEATED_SOURCE_ITEM =
+            COMPONENTS.registerComponentType("heated_source_item", b -> b.persistent(Codec.STRING)
+                    .networkSynchronized(ByteBufCodecs.STRING_UTF8));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> ASSEMBLED_QUALITY =
             COMPONENTS.registerComponentType("assembled_quality", b -> b.persistent(Codec.INT)
                     .networkSynchronized(ByteBufCodecs.INT));
@@ -62,6 +71,22 @@ public final class TinkersOvergeared {
                 .component(TEST_PART_POLISHED, false)));
     }
 
+    private static Map<String,DeferredHolder<Item,Item>> registerHeatedIngots() {
+        Map<String,DeferredHolder<Item,Item>> registered = new LinkedHashMap<>();
+        for (String material : MetalIngotDetector.knownMaterials()) {
+            String materialPath = MetalIngotDetector.registryMaterialPath(material);
+            registered.computeIfAbsent(materialPath, ignored -> ITEMS.register(
+                    "heated_" + materialPath + "_ingot",
+                    () -> new HeatedIngotItem(material, new Item.Properties())));
+        }
+        return Map.copyOf(registered);
+    }
+
+    public static Item heatedIngot(String material) {
+        DeferredHolder<Item,Item> holder = HEATED_INGOTS.get(MetalIngotDetector.registryMaterialPath(material));
+        return holder == null ? null : holder.get();
+    }
+
     private static CreativeModeTab createTestTab() {
         return CreativeModeTab.builder()
                 .title(Component.translatable("itemGroup.tinkers_overgeared.quality_test_parts"))
@@ -75,6 +100,7 @@ public final class TinkersOvergeared {
     public TinkersOvergeared(IEventBus modBus) {
         SERIALIZERS.register(modBus);
         ITEMS.register(modBus);
+        LOGGER.info("Registered {} configured heated ingot item types", HEATED_INGOTS.size());
         TABS.register(modBus);
         COMPONENTS.register(modBus);
         NeoForge.EVENT_BUS.addListener(TinkersOvergeared::tooltip);
@@ -97,6 +123,18 @@ public final class TinkersOvergeared {
     }
 
     private static void tooltip(ItemTooltipEvent event) {
+        String heatedSource = event.getItemStack().get(HEATED_SOURCE_ITEM);
+        if (heatedSource != null) {
+            try {
+                Item sourceItem = BuiltInRegistries.ITEM.get(ResourceLocation.parse(heatedSource));
+                if (sourceItem != net.minecraft.world.item.Items.AIR) {
+                    event.getToolTip().add(Component.literal("Source ingot: ")
+                            .append(new ItemStack(sourceItem).getHoverName()).withStyle(ChatFormatting.GRAY));
+                }
+            } catch (RuntimeException ignored) {
+                event.getToolTip().add(Component.literal("Source ingot: " + heatedSource).withStyle(ChatFormatting.GRAY));
+            }
+        }
         String q=event.getItemStack().get(PART_QUALITY);
         if(q!=null) event.getToolTip().add(Component.literal("Test quality: "+q+" (unpolished)"));
         Integer assembledQuality = event.getItemStack().get(ASSEMBLED_QUALITY);

@@ -23,9 +23,11 @@ Overgeared's steel registration is redirected by a Mixin in this compatibility m
 
 ### Hot ingot casting
 
-If an eligible ingot is cast on a Tinkers' casting table with a supported heat source directly underneath, the finished output becomes Overgeared's corresponding heated ingot. The preview and completed cast use the same rule. Campfires are excluded because they are not hot enough.
+If an eligible ingot is cast on a Tinkers' casting table with a supported heat source directly underneath, the finished output becomes a heated ingot. The preview and completed cast use the same rule. Campfires are excluded because they are not hot enough.
 
-By default, eligible ingots are iron, copper, and Tinkers' steel. Supported blocks are fire, soul fire, lava, and magma blocks. The block and item lists are data tags, so datapacks can extend them.
+Eligibility requires a configured metal name, membership in an aggregate or material-specific ingot tag, and a Tinkers melting recipe for the cold item. Existing Overgeared heated items are used where available. Otherwise, the mod returns a generated heated item carrying the cold source item ID. This item is also added to Overgeared's `heated_metals` tag. Supported blocks are fire, soul fire, lava, and magma blocks. Campfires are excluded.
+
+The build generates heated textures from Tinkers ingot textures when present. Materials without a Tinkers source texture currently use Overgeared's heated iron sprite; the saved source ID keeps the originating item identifiable and available for later cooling/forging work.
 
 ### Overgeared anvil recipes for Tinkers' parts
 
@@ -61,7 +63,7 @@ The 0.1.7 build displays assembled tool quality using Overgeared's colored quali
 
 ## Install
 
-For an existing profile, place `build/libs/tinkers-overgeared-1.21.1-0.2.1.jar` in its `mods` folder alongside the stock dependencies above. The `curseForgeProfile` task builds an importable profile ZIP using the stock Overgeared download.
+For an existing profile, place `build/libs/tinkers-overgeared-1.21.1-0.2.2.jar` in its `mods` folder alongside the stock dependencies above. The `curseForgeProfile` task builds an importable profile ZIP using the stock Overgeared download.
 
 To generate an importable CurseForge profile ZIP, run the `curseForgeProfile` Gradle task; it places the ZIP in `build/distributions/`.
 
@@ -78,3 +80,15 @@ Use a JDK 21 installation:
 ```
 
 For development, use `runClient` or `runServer`. Gradle extracts Neo Tinkers' and Neo Mantle jars for compilation and development, and generates data overrides from the pinned Overgeared jar for local runs and profile packaging.
+
+## Heat texture preview tool
+
+The standalone mapper can turn any PNG into a heated texture preview without knowing the item's registry ID. It preserves dimensions and transparency. Example in Windows PowerShell:
+
+```powershell
+.\gradlew.bat heatTexture `
+  "-PheatInput=D:\textures\steel_ingot.png" `
+  "-PheatOutput=D:\textures\steel_ingot_heated_preview.png"
+```
+
+The tool is for reviewing the color transform. The final item-to-texture mappings and atlas integration remain separate decisions; no runtime model scan or atlas replacement is used by this tool.

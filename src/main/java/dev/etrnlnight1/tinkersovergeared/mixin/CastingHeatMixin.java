@@ -14,8 +14,11 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import slimeknights.tconstruct.library.recipe.casting.ICastingRecipe;
 import slimeknights.tconstruct.library.recipe.casting.ICastingContainer;
+import slimeknights.tconstruct.library.recipe.melting.MeltingRecipeLookup;
 import slimeknights.tconstruct.smeltery.TinkerSmeltery;
 import slimeknights.tconstruct.smeltery.block.entity.CastingBlockEntity;
+import dev.etrnlnight1.tinkersovergeared.TinkersOvergeared;
+import dev.etrnlnight1.tinkersovergeared.materials.MetalIngotDetector;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -64,23 +67,31 @@ abstract class CastingHeatMixin {
 
         Level level = castingTable.getLevel();
         BlockState heatSource = level == null ? null : level.getBlockState(castingTable.getBlockPos().below());
-        if (heatSource == null || !heatSource.is(CASTING_HEAT_SOURCES) || !output.is(CASTING_HEAT_INGOTS)) {
+        if (heatSource == null || !heatSource.is(CASTING_HEAT_SOURCES)) {
             return output;
         }
+
+        MetalIngotDetector.Match material = MetalIngotDetector.find(output);
+        boolean legacyAllowed = output.is(CASTING_HEAT_INGOTS);
+        if (material == null && !legacyAllowed) return output;
+        if (!MeltingRecipeLookup.canMelt(output.getItem())) return output;
 
         ResourceLocation coldId = BuiltInRegistries.ITEM.getKey(output.getItem());
         String path = coldId.getPath();
-        if (!path.endsWith("_ingot")) {
-            return output;
+        Item heatedItem = null;
+        if (path.endsWith("_ingot")) {
+            ResourceLocation heatedId = ResourceLocation.fromNamespaceAndPath("overgeared", "heated_" + path);
+            Item existing = BuiltInRegistries.ITEM.get(heatedId);
+            if (existing != null && existing != net.minecraft.world.item.Items.AIR
+                    && existing.builtInRegistryHolder().is(OVERGEARED_HEATED_METALS)) {
+                heatedItem = existing;
+            }
         }
+        if (heatedItem == null && material != null) heatedItem = TinkersOvergeared.heatedIngot(material.material());
+        if (heatedItem == null) return output;
 
-        ResourceLocation heatedId = ResourceLocation.fromNamespaceAndPath("overgeared", "heated_" + path.substring(0, path.length() - "_ingot".length()) + "_ingot");
-        Item heatedItem = BuiltInRegistries.ITEM.get(heatedId);
-        if (heatedItem == null || heatedItem == net.minecraft.world.item.Items.AIR
-                || !heatedItem.builtInRegistryHolder().is(OVERGEARED_HEATED_METALS)) {
-            return output;
-        }
-
-        return output.transmuteCopy(heatedItem, output.getCount());
+        ItemStack heated = output.transmuteCopy(heatedItem, output.getCount());
+        heated.set(TinkersOvergeared.HEATED_SOURCE_ITEM, coldId.toString());
+        return heated;
     }
 }

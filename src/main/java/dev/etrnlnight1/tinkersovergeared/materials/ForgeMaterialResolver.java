@@ -23,8 +23,16 @@ import slimeknights.tconstruct.library.recipe.melting.MeltingRecipeLookup;
 import slimeknights.tconstruct.library.tools.part.IToolPart;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
+import java.util.Set;
+import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 
 /** Shared helpers for resolving an Overgeared heated ingot to a usable Tinkers material. */
 public final class ForgeMaterialResolver {
@@ -32,6 +40,10 @@ public final class ForgeMaterialResolver {
     public static final String DYNAMIC_REFORGE = "tinkers_overgeared_dynamic_reforge";
     private static final TagKey<Item> HEATED_INGOTS = TagKey.create(Registries.ITEM,
             ResourceLocation.fromNamespaceAndPath("tinkers_overgeared", "heated_ingots"));
+    private static final Map<MaterialLookupKey, Optional<MaterialId>> MATERIAL_CACHE = new ConcurrentHashMap<>();
+    private static final AtomicLong MATERIAL_CACHE_GENERATION = new AtomicLong();
+    private static final Map<net.minecraft.world.item.crafting.RecipeManager, ReforgeHammeringIndex>
+            REFORGE_HAMMERING_CACHE = Collections.synchronizedMap(new WeakHashMap<>());
 
     private ForgeMaterialResolver() {}
 
@@ -75,6 +87,18 @@ public final class ForgeMaterialResolver {
     }
 
     public static MaterialId resolveMaterial(ItemStack source, IToolPart part) {
+        if (source.isEmpty()) return null;
+        while (true) {
+            long generation = MATERIAL_CACHE_GENERATION.get();
+            MaterialLookupKey key = new MaterialLookupKey(source.getItem(), part, generation);
+            Optional<MaterialId> resolved = MATERIAL_CACHE.computeIfAbsent(key,
+                    ignored -> Optional.ofNullable(resolveMaterialUncached(source, part)));
+            if (generation == MATERIAL_CACHE_GENERATION.get()) return resolved.orElse(null);
+            MATERIAL_CACHE.remove(key, resolved);
+        }
+    }
+
+    private static MaterialId resolveMaterialUncached(ItemStack source, IToolPart part) {
         if (source.isEmpty()) return null;
         MetalIngotDetector.Match detected = MetalIngotDetector.find(source);
         if (detected == null || detected.material() == null) return null;
@@ -181,16 +205,78 @@ public final class ForgeMaterialResolver {
             }
         }
 
-        int matchedHits = 0;
-        for (var holder : level.getRecipeManager().getAllRecipesFor(ModRecipeTypes.FORGING.get())) {
-            ForgingRecipe candidate = holder.value();
-            ItemStack result = candidate.getResultItem(level.registryAccess());
-            if (isDynamicReforge(result) || result.getItem() != part.getItem()) continue;
-            if (blueprintType != null && !candidate.getBlueprintTypes().isEmpty()
-                    && !candidate.getBlueprintTypes().contains(blueprintType)) continue;
-            matchedHits = Math.max(matchedHits, candidate.getHammeringRequired());
+        net.minecraft.world.item.crafting.RecipeManager recipeManager = level.getRecipeManager();
+        ReforgeHammeringIndex index;
+        synchronized (REFORGE_HAMMERING_CACHE) {
+            index = REFORGE_HAMMERING_CACHE.computeIfAbsent(recipeManager,
+                    manager -> ReforgeHammeringIndex.create(manager, level.registryAccess()));
         }
+        int matchedHits = index.find(part.getItem(), blueprintType);
         return matchedHits > 0 ? matchedHits : fallback;
+    }
+
+    /** Clear indexes whose inputs can change during a datapack or material reload. */
+    public static void clearCaches() {
+        MATERIAL_CACHE_GENERATION.incrementAndGet();
+        MATERIAL_CACHE.clear();
+        synchronized (REFORGE_HAMMERING_CACHE) {
+            REFORGE_HAMMERING_CACHE.clear();
+        }
+    }
+
+    private record MaterialLookupKey(Item sourceItem, IToolPart part, long generation) {}
+
+    private static final class ReforgeHammeringIndex {
+        private final Map<Item, PartHammering> byPart;
+
+        private ReforgeHammeringIndex(Map<Item, PartHammering> byPart) {
+            this.byPart = Map.copyOf(byPart);
+        }
+
+        private int find(Item part, String blueprintType) {
+            PartHammering hammering = byPart.get(part);
+            return hammering == null ? 0 : hammering.find(blueprintType);
+        }
+
+        private static ReforgeHammeringIndex create(
+                net.minecraft.world.item.crafting.RecipeManager manager,
+                net.minecraft.core.HolderLookup.Provider registries) {
+            Map<Item, MutablePartHammering> mutable = new HashMap<>();
+            for (var holder : manager.getAllRecipesFor(ModRecipeTypes.FORGING.get())) {
+                ForgingRecipe recipe = holder.value();
+                ItemStack result = recipe.getResultItem(registries);
+                if (result.isEmpty() || isDynamicReforge(result)) continue;
+                MutablePartHammering entry = mutable.computeIfAbsent(result.getItem(), ignored -> new MutablePartHammering());
+                int hits = recipe.getHammeringRequired();
+                entry.anyBlueprint = Math.max(entry.anyBlueprint, hits);
+                Set<String> blueprintTypes = recipe.getBlueprintTypes();
+                if (blueprintTypes.isEmpty()) {
+                    entry.noBlueprint = Math.max(entry.noBlueprint, hits);
+                } else {
+                    for (String type : blueprintTypes) {
+                        String normalized = type.toLowerCase(Locale.ROOT);
+                        entry.byBlueprint.merge(normalized, hits, Math::max);
+                    }
+                }
+            }
+            Map<Item, PartHammering> byPart = new HashMap<>();
+            mutable.forEach((item, entry) -> byPart.put(item,
+                    new PartHammering(entry.anyBlueprint, entry.noBlueprint, Map.copyOf(entry.byBlueprint))));
+            return new ReforgeHammeringIndex(byPart);
+        }
+    }
+
+    private static final class MutablePartHammering {
+        private int anyBlueprint;
+        private int noBlueprint;
+        private final Map<String, Integer> byBlueprint = new HashMap<>();
+    }
+
+    private record PartHammering(int anyBlueprint, int noBlueprint, Map<String, Integer> byBlueprint) {
+        private int find(String blueprintType) {
+            if (blueprintType == null) return anyBlueprint;
+            return Math.max(noBlueprint, byBlueprint.getOrDefault(blueprintType.toLowerCase(Locale.ROOT), 0));
+        }
     }
 
 }

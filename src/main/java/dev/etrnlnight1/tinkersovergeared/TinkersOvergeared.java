@@ -29,7 +29,10 @@ import java.util.LinkedHashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import dev.etrnlnight1.tinkersovergeared.materials.HeatedIngotItem;
+import dev.etrnlnight1.tinkersovergeared.materials.ForgeMaterialResolver;
 import dev.etrnlnight1.tinkersovergeared.materials.MetalIngotDetector;
+import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 
 @Mod(TinkersOvergeared.MOD_ID)
 public final class TinkersOvergeared {
@@ -105,6 +108,8 @@ public final class TinkersOvergeared {
         COMPONENTS.register(modBus);
         NeoForge.EVENT_BUS.addListener(TinkersOvergeared::tooltip);
         NeoForge.EVENT_BUS.addListener(TinkersOvergeared::applyQualityAttributes);
+        NeoForge.EVENT_BUS.addListener((AddReloadListenerEvent event) ->
+                event.addListener((ResourceManagerReloadListener) ignored -> ForgeMaterialResolver.clearCaches()));
     }
 
     private static void applyQualityAttributes(ItemAttributeModifierEvent event) {

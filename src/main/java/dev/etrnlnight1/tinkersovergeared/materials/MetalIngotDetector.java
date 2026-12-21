@@ -24,9 +24,11 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 /** Finds metal ingots and material-bearing metal tool parts from active mod data and conservative fallbacks. */
@@ -171,9 +173,15 @@ public final class MetalIngotDetector {
     private static Match matchMaterial(String rawPath) {
         String normalized = normalize(rawPath);
         List<String> tokens = List.of(normalized.split("_"));
+        Set<MaterialEntry> candidates = new LinkedHashSet<>();
+        for (String token : tokens) {
+            candidates.addAll(RULES.materialsByToken().getOrDefault(token, List.of()));
+        }
         MaterialEntry best = null;
-        for (MaterialEntry entry : RULES.materials()) {
-            if (containsPhrase(tokens, entry.tokens()) && (best == null || entry.tokens().size() > best.tokens().size())) {
+        for (MaterialEntry entry : candidates) {
+            if (containsPhrase(tokens, entry.tokens()) && (best == null
+                    || entry.tokens().size() > best.tokens().size()
+                    || (entry.tokens().size() == best.tokens().size() && entry.order() < best.order()))) {
                 best = entry;
             }
         }
@@ -217,8 +225,17 @@ public final class MetalIngotDetector {
             appendMaterials(materials, MaterialGroup.PERIODIC_TABLE_METAL, document.periodicTableMetals);
             appendMaterials(materials, MaterialGroup.VANILLA_OR_COMMON, document.vanillaAndCommonMaterials);
             appendMaterials(materials, MaterialGroup.MODDED_OR_EXTRA, document.moddedAndExtraMaterials);
+            Map<String, List<MaterialEntry>> materialsByToken = new HashMap<>();
+            for (MaterialEntry material : materials) {
+                for (String token : new LinkedHashSet<>(material.tokens())) {
+                    materialsByToken.computeIfAbsent(token, ignored -> new ArrayList<>()).add(material);
+                }
+            }
+            Map<String, List<MaterialEntry>> immutableMaterialIndex = new HashMap<>();
+            materialsByToken.forEach((token, entries) -> immutableMaterialIndex.put(token, List.copyOf(entries)));
             List<String> tagPaths = document.ingotTagPaths == null ? List.of("ingots", "ingots/") : document.ingotTagPaths;
-            return new Rules(List.copyOf(materials), List.copyOf(tagPaths), toIds(document.includeIds), toIds(document.excludeIds),
+            return new Rules(List.copyOf(materials), Map.copyOf(immutableMaterialIndex), List.copyOf(tagPaths),
+                    toIds(document.includeIds), toIds(document.excludeIds),
                     document.excludedWords == null ? Set.of() : Set.copyOf(document.excludedWords),
                     toMaterialIds(document.excludedMaterialIds));
         } catch (IOException | JsonParseException exception) {
@@ -231,7 +248,7 @@ public final class MetalIngotDetector {
         for (String name : names) {
             String normalized = normalize(name);
             if (normalized.isBlank()) continue;
-            output.add(new MaterialEntry(name, group, List.of(normalized.split("_"))));
+            output.add(new MaterialEntry(name, group, List.of(normalized.split("_")), output.size()));
         }
     }
 
@@ -249,8 +266,9 @@ public final class MetalIngotDetector {
         return Set.copyOf(ids);
     }
 
-    private record MaterialEntry(String name, MaterialGroup group, List<String> tokens) {}
-    private record Rules(List<MaterialEntry> materials, List<String> ingotTagPaths, Set<ResourceLocation> includedIds,
+    private record MaterialEntry(String name, MaterialGroup group, List<String> tokens, int order) {}
+    private record Rules(List<MaterialEntry> materials, Map<String, List<MaterialEntry>> materialsByToken,
+                         List<String> ingotTagPaths, Set<ResourceLocation> includedIds,
                          Set<ResourceLocation> excludedIds, Set<String> excludedWords,
                          Set<MaterialId> excludedMaterialIds) {}
 

@@ -6,8 +6,9 @@ Cast eligible Tinkers ingots on a heated casting table, forge native Tinkers par
 
 **Minecraft:** 1.21.1  
 **Mod loader:** NeoForge 21.1.268  
-**Current mod version:** 0.2.4
-**Status:** Prototype
+**Current mod version:** 1.0.0
+
+**Status:** First stable release
 
 ## What it adds
 
@@ -40,6 +41,10 @@ Generic forging recipes cover the mapped Overgeared part patterns:
 The anvil resolves each heated ingot back to its source item and selects a Tinkers material the output part supports. All ingots in a pattern must resolve to the same material. The ghost preview and crafted output use the same resolved material.
 
 Each forging pattern uses Overgeared's anvil minigame and quality rules. Blueprints, polishing, and quenching remain part of the forging process. Normal handle and binding recipes accept optional dedicated blueprints; without a matching blueprint, their quality is capped at **Well**. Each normal recipe uses two heated ingots with one empty slot between them and returns two parts. Tough handles and tough bindings each use three heated ingots and return one part. The additional recipes use the same number of ingots as Tinkers' direct casting cost for one part. Overgeared accepts each pattern anywhere in the anvil grid; it does not rotate the patterns.
+
+### Reforge cast Tinkers parts
+
+Cast a metal part from a Tinkers smeltery or foundry over a heat source to make it hot. The hot part can then be worked at an Overgeared anvil using a compatible blueprint and the normal forging minigame. Its Tinkers item and material are preserved, and Overgeared applies the resulting quality, polishing, and quenching state. Without a blueprint, the normal no-blueprint quality cap applies. Parts that already have Overgeared quality cannot be reforged again.
 
 EMI lists one generic forging recipe per part and displays the iron fallback part as its representative output. The actual forged part uses the material resolved from the heated ingots.
 
@@ -76,7 +81,7 @@ Other versions may work, but have not been verified and are not guaranteed to be
 
 1. Install NeoForge for Minecraft 1.21.1.
 2. Install Neo Tinkers, Neo Mantle, and Overgeared.
-3. Copy `tinkers-overgeared-1.21.1-0.2.4.jar` into your profile's `mods` folder.
+3. Copy `tinkers-overgeared-1.21.1-1.0.0.jar` into your profile's `mods` folder.
 4. Start the game or server.
 
 The mod registers the `axe`, `sword`, `hammer`, `handle`, `binding`, `bow`, and `armor` blueprint types through Overgeared's datapack reload system. No manual `availableToolTypes` config edit is needed.
@@ -105,7 +110,7 @@ The compiled mod jar is written to `build/libs/`.
 
 - [Metal ingot detection](docs/metal-ingot-detection.md) — material rules, casting eligibility, and cooling behavior
 - [Heat texture engine](docs/heat-texture-engine.md) — pixel mapping and build-time texture generation
-- [Version 0.2.4 notes](versions/0.2.4.md) — new part recipes and coverage notes
+- [Version 1.0.0 notes](versions/1.0.0.md) — first stable release and complete manufacturing paths
 
 ## Transform any texture PNG
 

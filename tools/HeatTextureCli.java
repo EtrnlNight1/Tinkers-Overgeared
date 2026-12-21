@@ -13,6 +13,7 @@ import javax.imageio.stream.ImageInputStream;
 public final class HeatTextureCli {
     private static final long MAX_PIXELS = 4_194_304L;
     private static final long MAX_SOURCE_BYTES = 16L * 1024 * 1024;
+    private static final long MAX_METADATA_BYTES = 1024L * 1024;
 
     private HeatTextureCli() {}
 
@@ -23,6 +24,17 @@ public final class HeatTextureCli {
         Path source = Path.of(args[0]);
         Path output = Path.of(args[1]);
         if (Files.size(source) > MAX_SOURCE_BYTES) throw new IOException("Source texture exceeds 16 MiB");
+        Path metadata = Path.of(source.toString() + ".mcmeta");
+        if (Files.isRegularFile(metadata)) {
+            if (Files.size(metadata) > MAX_METADATA_BYTES) {
+                throw new IOException("Texture metadata exceeds 1 MiB: " + metadata);
+            }
+            String metadataText = Files.readString(metadata);
+            if (metadataText.matches("(?s).*\"animation\"\\s*:\\s*\\{.*")) {
+                throw new IOException("Animated Minecraft texture detected in " + metadata
+                        + ". This standalone tool transforms one still PNG and does not rewrite animation frames/metadata.");
+            }
+        }
 
         BufferedImage image;
         try (ImageInputStream stream = ImageIO.createImageInputStream(source.toFile())) {
@@ -31,7 +43,11 @@ public final class HeatTextureCli {
             if (!readers.hasNext()) throw new IOException("Unsupported image format: " + source);
             var reader = readers.next();
             try {
-                reader.setInput(stream, true, true);
+                reader.setInput(stream, false, true);
+                int imageCount = reader.getNumImages(true);
+                if (imageCount > 1) {
+                    throw new IOException("Animated or multi-image source detected. The standalone tool transforms one still PNG.");
+                }
                 int width = reader.getWidth(0);
                 int height = reader.getHeight(0);
                 if ((long) width * height > MAX_PIXELS) throw new IOException("Source texture exceeds pixel limit");
@@ -51,7 +67,7 @@ public final class HeatTextureCli {
         Path absoluteOutput = output.toAbsolutePath();
         Path parent = absoluteOutput.getParent();
         if (parent != null) Files.createDirectories(parent);
-        Path temporary = Files.createTempFile(parent, "heated-ingot-", ".png.tmp");
+        Path temporary = Files.createTempFile(parent, "heated-texture-", ".png.tmp");
         try {
             if (!ImageIO.write(heated, "png", temporary.toFile())) throw new IOException("No PNG writer available");
             try {

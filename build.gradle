@@ -140,7 +140,7 @@ tasks.register('compileHeatTextureTool', JavaCompile) {
 
 tasks.register('heatTexture', JavaExec) {
     group = 'visualization'
-    description = 'Generate a heated PNG preview with -PheatInput=<png> -PheatOutput=<png>.'
+    description = 'Transform any PNG texture with -PheatInput=<png> -PheatOutput=<png>.'
     dependsOn tasks.named('compileHeatTextureTool')
     classpath = files(heatTextureToolClasses)
     mainClass = 'dev.etrnlnight1.tinkersovergeared.tools.HeatTextureCli'
@@ -176,6 +176,7 @@ tasks.register('generateHeatedIngotResources', JavaExec) {
 }
 sourceSets.main.resources.srcDir(heatedIngotResources)
 tasks.named('processResources').configure { dependsOn tasks.named('generateHeatedIngotResources') }
+
 
 processResources {
     inputs.property 'mod_version', mod_version

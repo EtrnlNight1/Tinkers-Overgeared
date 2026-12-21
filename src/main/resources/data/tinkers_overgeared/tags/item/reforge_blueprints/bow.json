@@ -1,0 +1,10 @@
+{
+  "values": [
+    "tconstruct:bow_limb",
+    "tconstruct:bow_grip",
+    "tconstruct:bowstring",
+    "tconstruct:arrow_head",
+    "tconstruct:arrow_shaft",
+    "tconstruct:fletching"
+  ]
+}

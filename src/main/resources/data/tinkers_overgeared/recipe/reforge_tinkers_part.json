@@ -1,0 +1,39 @@
+{
+  "type": "overgeared:forging",
+  "category": "tool_heads",
+  "hammering": 4,
+  "has_quality": true,
+  "needs_minigame": true,
+  "has_polishing": true,
+  "need_quenching": true,
+  "blueprint": [
+    "axe",
+    "pickaxe",
+    "shovel",
+    "sword",
+    "hammer",
+    "bow",
+    "handle",
+    "binding",
+    "armor"
+  ],
+  "pattern": ["#"],
+  "key": {
+    "#": {
+      "tag": "tconstruct:parts",
+      "requires_heated": true,
+      "transfer_nbt": true
+    }
+  },
+  "result": {
+    "id": "tconstruct:tool_handle",
+    "count": 1,
+    "components": {
+      "minecraft:custom_data": {
+        "tinkers_overgeared_dynamic_material": true,
+        "tinkers_overgeared_dynamic_reforge": true
+      }
+    }
+  },
+  "show_notification": true
+}

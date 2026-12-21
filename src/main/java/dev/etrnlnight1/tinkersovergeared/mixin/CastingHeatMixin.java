@@ -71,6 +71,16 @@ abstract class CastingHeatMixin {
             return output;
         }
 
+        // Material parts are cast as the same Tinkers item with a material variant
+        // component. Keep that identity and all material/stat data while marking the
+        // result hot for the normal Overgeared cooling and anvil systems.
+        if (MetalIngotDetector.findMetalPart(output) != null) {
+            ItemStack heatedPart = output.copy();
+            heatedPart.set(net.stirdrem.overgeared.components.ModComponents.HEATED_COMPONENT.get(), true);
+            heatedPart.remove(net.stirdrem.overgeared.components.ModComponents.HEATED_TIME.get());
+            return heatedPart;
+        }
+
         MetalIngotDetector.Match material = MetalIngotDetector.find(output);
         boolean legacyAllowed = output.is(CASTING_HEAT_INGOTS);
         if (material == null && !legacyAllowed) return output;

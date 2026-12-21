@@ -107,9 +107,9 @@ The compiled mod jar is written to `build/libs/`.
 - [Heat texture engine](docs/heat-texture-engine.md) — pixel mapping and build-time texture generation
 - [Version 0.2.4 notes](versions/0.2.4.md) — new part recipes and coverage notes
 
-## Heat texture preview
+## Transform any texture PNG
 
-The standalone heat texture preview tool accepts any PNG and does not require an item ID:
+Give the standalone tool any PNG texture and an output path. No item ID, material name, or part lookup is required:
 
 ```powershell
 .\gradlew.bat heatTexture `
@@ -117,7 +117,7 @@ The standalone heat texture preview tool accepts any PNG and does not require an
   "-PheatOutput=D:\textures\steel_ingot_heated_preview.png"
 ```
 
-This command only previews the color transform. Runtime item mappings and build-generated texture resources are handled separately.
+Replace `D:\textures\steel_ingot.png` with any still PNG texture. The output keeps the same dimensions and alpha. Minecraft `.png.mcmeta` animations are detected and rejected with a clear message because this tool does not transform animation frames or rewrite metadata. Runtime resource lookup and atlas registration are separate steps.
 
 ## Coverage and limits
 

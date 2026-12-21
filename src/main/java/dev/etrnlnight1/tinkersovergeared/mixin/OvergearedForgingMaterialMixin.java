@@ -5,7 +5,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeInput;
 import net.minecraft.world.level.Level;
 import net.stirdrem.overgeared.recipe.ForgingRecipe;
-import slimeknights.tconstruct.library.tools.part.IToolPart;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -21,11 +20,7 @@ abstract class OvergearedForgingMaterialMixin {
         ForgingRecipe recipe = (ForgingRecipe) (Object) this;
         ItemStack preview = recipe.getResultItem(level.registryAccess());
         if (!ForgeMaterialResolver.isDynamicPart(preview)) return;
-        IToolPart part = preview.getItem() instanceof IToolPart toolPart ? toolPart : null;
-        var material = part == null ? null
-                : ForgeMaterialResolver.resolveMaterial(ForgeMaterialResolver.findSourceIngot(input), part);
-        if (part == null || material == null
-                || !ForgeMaterialResolver.allPatternIngotsUseMaterial(input, part, material)) {
+        if (ForgeMaterialResolver.resolveDynamicRecipeMaterial(recipe, input, level.registryAccess()) == null) {
             cir.setReturnValue(false);
         }
     }

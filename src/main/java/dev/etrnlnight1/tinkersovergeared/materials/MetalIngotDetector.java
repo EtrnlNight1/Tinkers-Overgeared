@@ -8,6 +8,16 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.fluids.FluidStack;
+import slimeknights.tconstruct.common.TinkerTags;
+import slimeknights.tconstruct.library.materials.MaterialRegistry;
+import slimeknights.tconstruct.library.materials.definition.MaterialId;
+import slimeknights.tconstruct.library.materials.definition.MaterialVariantId;
+import slimeknights.tconstruct.library.recipe.casting.material.MaterialCastingLookup;
+import slimeknights.tconstruct.library.recipe.casting.material.MaterialFluidRecipe;
+import slimeknights.tconstruct.library.recipe.melting.MeltingRecipeLookup;
+import slimeknights.tconstruct.library.tools.part.IToolPart;
+import slimeknights.tconstruct.library.tools.part.IMaterialItem;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -19,7 +29,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-/** Finds metal ingot candidates from effective item tags and a data-driven material vocabulary. */
+/** Finds metal ingots and material-bearing metal tool parts from active mod data and conservative fallbacks. */
 public final class MetalIngotDetector {
     private static final String RULES_RESOURCE = "/tinkers_overgeared/metal_ingot_rules.json";
     private static final Rules RULES = loadRules();
@@ -32,7 +42,12 @@ public final class MetalIngotDetector {
         MODDED_OR_EXTRA
     }
 
-    public record Match(MaterialGroup group, String material, ResourceLocation evidenceTag, boolean explicitItem) {}
+    public record Match(MaterialGroup group, String material, MaterialId materialId,
+                        ResourceLocation evidenceTag, boolean explicitItem) {}
+
+    /** Evidence for a metal material carried by a Tinkers tool part. */
+    public record PartMatch(MaterialId materialId, MaterialGroup group, ResourceLocation evidenceTag,
+                            boolean explicitMaterialTag, boolean hasTinkersCastRoute) {}
 
     /** Unique configured material names used to pre-register heated output items before registry freeze. */
     public static List<String> knownMaterials() {
@@ -43,6 +58,11 @@ public final class MetalIngotDetector {
     public static String registryMaterialPath(String material) {
         String result = normalize(material).replaceAll("[^a-z0-9/._-]+", "_").replaceAll("_+", "_");
         result = result.replaceAll("^[_./-]+|[_./-]+$", "");
+        result = switch (result) {
+            case "aluminium" -> "aluminum";
+            case "caesium" -> "cesium";
+            default -> result;
+        };
         if (result.isBlank()) throw new IllegalArgumentException("Material has no usable item ID: " + material);
         return result;
     }
@@ -61,12 +81,19 @@ public final class MetalIngotDetector {
         if (!explicitItem && matchesExcludedWord(itemId.getPath())) return null;
 
         List<TagKey<Item>> matchingTags = matchingIngotTags(stack);
+
+        // Tinkers' live melting route is authoritative when it resolves to a known metal/alloy.
+        // It can identify valid Tinkers inputs even when another mod omitted an ingot tag.
+        Match recipeMatch = findByMeltingRoute(stack, matchingTags, explicitItem);
+        if (recipeMatch != null) return recipeMatch;
+
+        // Keep the conservative name/tag fallback for items without a resolvable Tinkers route.
         if (matchingTags.isEmpty() && !explicitItem) return null;
 
         Match itemMatch = matchMaterial(itemId.getPath());
         if (itemMatch != null) {
             if (matchesExcludedWord(itemId.getPath())) return null;
-            return new Match(itemMatch.group(), itemMatch.material(),
+            return new Match(itemMatch.group(), itemMatch.material(), null,
                     matchingTags.isEmpty() ? null : matchingTags.get(0).location(), explicitItem);
         }
 
@@ -76,25 +103,69 @@ public final class MetalIngotDetector {
             String materialPath = tagPath.substring("ingots/".length());
             Match tagMatch = matchMaterial(materialPath);
             if (tagMatch != null && !matchesExcludedWord(materialPath)) {
-                return new Match(tagMatch.group(), tagMatch.material(), tag.location(), explicitItem);
+                return new Match(tagMatch.group(), tagMatch.material(), null, tag.location(), explicitItem);
             }
         }
 
-        if (explicitItem) return new Match(null, "explicit", null, true);
+        if (explicitItem) return new Match(null, "explicit", null, null, true);
         return null;
+    }
+
+    /**
+     * Detects a metal tool part from Tinkers' own part/material data. The stack must carry a valid
+     * material, the part must support it and have its part stats, and the material must be in
+     * Tinkers' existing metal/alloy compatibility tags or match the legacy configured vocabulary.
+     * A registered material casting-fluid route is also required.
+     */
+    public static PartMatch findMetalPart(ItemStack stack) {
+        if (stack == null || stack.isEmpty() || !(stack.getItem() instanceof IToolPart part)) return null;
+        MaterialVariantId variant = IMaterialItem.getMaterialFromStack(stack);
+        if (variant == null || variant.getId().equals(MaterialId.UNKNOWN)) return null;
+        MaterialId material = variant.getId();
+        if (RULES.excludedMaterialIds().contains(material)) return null;
+        if (!part.canUseMaterial(material)
+                || MaterialRegistry.getInstance().getMaterialStats(material, part.getStatType()).isEmpty()) return null;
+
+        boolean taggedMetal = MaterialRegistry.getInstance().isInTag(material, TinkerTags.Materials.COMPATABILITY_METALS)
+                || MaterialRegistry.getInstance().isInTag(material, TinkerTags.Materials.COMPATABILITY_ALLOYS);
+        Match configured = matchMaterial(material.getPath());
+        if (!taggedMetal && configured == null) return null;
+
+        boolean hasCastRoute = !MaterialCastingLookup.getCastingFluids(variant).isEmpty();
+        if (!hasCastRoute) return null;
+        MaterialGroup group = configured == null ? MaterialGroup.MODDED_OR_EXTRA : configured.group();
+        ResourceLocation evidence = MaterialRegistry.getInstance().isInTag(material, TinkerTags.Materials.COMPATABILITY_METALS)
+                ? TinkerTags.Materials.COMPATABILITY_METALS.location()
+                : taggedMetal ? TinkerTags.Materials.COMPATABILITY_ALLOYS.location() : null;
+        return new PartMatch(material, group, evidence, taggedMetal, true);
+    }
+
+    private static Match findByMeltingRoute(ItemStack stack, List<TagKey<Item>> matchingTags, boolean explicitItem) {
+        MeltingRecipeLookup.MeltingFluid melting = MeltingRecipeLookup.findFluid(stack.getItem());
+        if (melting.isEmpty()) return null;
+        FluidStack fluid = melting.result().get();
+        if (fluid.isEmpty()) return null;
+        MaterialFluidRecipe materialFluid = MaterialCastingLookup.getCastingFluid(fluid.getFluid());
+        if (materialFluid == MaterialFluidRecipe.EMPTY || materialFluid.getOutput().isUnknown()) return null;
+        MaterialId materialId = materialFluid.getOutput().getId();
+        if (RULES.excludedMaterialIds().contains(materialId)) return null;
+
+        boolean taggedMetal = MaterialRegistry.getInstance().isInTag(materialId, TinkerTags.Materials.COMPATABILITY_METALS)
+                || MaterialRegistry.getInstance().isInTag(materialId, TinkerTags.Materials.COMPATABILITY_ALLOYS);
+        Match configured = matchMaterial(materialId.getPath());
+        if (!taggedMetal && configured == null) return null;
+        ResourceLocation evidence = matchingTags.isEmpty() ? null : matchingTags.get(0).location();
+        return new Match(configured == null ? MaterialGroup.MODDED_OR_EXTRA : configured.group(),
+                materialId.getPath(), materialId, evidence, explicitItem);
     }
 
     /** Lists matching effective ingot tags, including material-specific tags and nested tag references. */
     private static List<TagKey<Item>> matchingIngotTags(ItemStack stack) {
-        List<TagKey<Item>> matches = new ArrayList<>();
-        BuiltInRegistries.ITEM.getTagNames().forEach(tag -> {
+        return stack.getTags().filter(tag -> {
             String path = tag.location().getPath();
-            if (RULES.ingotTagPaths().stream().anyMatch(prefix ->
-                    prefix.endsWith("/") ? path.startsWith(prefix) : path.equals(prefix)) && stack.is(tag)) {
-                matches.add(tag);
-            }
-        });
-        return matches;
+            return RULES.ingotTagPaths().stream().anyMatch(prefix ->
+                    prefix.endsWith("/") ? path.startsWith(prefix) : path.equals(prefix));
+        }).toList();
     }
 
     private static Match matchMaterial(String rawPath) {
@@ -106,7 +177,7 @@ public final class MetalIngotDetector {
                 best = entry;
             }
         }
-        return best == null ? null : new Match(best.group(), best.name(), null, false);
+        return best == null ? null : new Match(best.group(), best.name(), null, null, false);
     }
 
     private static boolean matchesExcludedWord(String rawPath) {
@@ -148,7 +219,8 @@ public final class MetalIngotDetector {
             appendMaterials(materials, MaterialGroup.MODDED_OR_EXTRA, document.moddedAndExtraMaterials);
             List<String> tagPaths = document.ingotTagPaths == null ? List.of("ingots", "ingots/") : document.ingotTagPaths;
             return new Rules(List.copyOf(materials), List.copyOf(tagPaths), toIds(document.includeIds), toIds(document.excludeIds),
-                    document.excludedWords == null ? Set.of() : Set.copyOf(document.excludedWords));
+                    document.excludedWords == null ? Set.of() : Set.copyOf(document.excludedWords),
+                    toMaterialIds(document.excludedMaterialIds));
         } catch (IOException | JsonParseException exception) {
             throw new IllegalStateException("Could not load metal ingot rules", exception);
         }
@@ -170,9 +242,17 @@ public final class MetalIngotDetector {
         return Set.copyOf(ids);
     }
 
+    private static Set<MaterialId> toMaterialIds(List<String> values) {
+        if (values == null) return Set.of();
+        Set<MaterialId> ids = new LinkedHashSet<>();
+        for (String value : values) ids.add(new MaterialId(ResourceLocation.parse(value)));
+        return Set.copyOf(ids);
+    }
+
     private record MaterialEntry(String name, MaterialGroup group, List<String> tokens) {}
     private record Rules(List<MaterialEntry> materials, List<String> ingotTagPaths, Set<ResourceLocation> includedIds,
-                         Set<ResourceLocation> excludedIds, Set<String> excludedWords) {}
+                         Set<ResourceLocation> excludedIds, Set<String> excludedWords,
+                         Set<MaterialId> excludedMaterialIds) {}
 
     private static final class RuleDocument {
         @SerializedName("ingot_tag_paths")
@@ -187,6 +267,8 @@ public final class MetalIngotDetector {
         List<String> includeIds;
         @SerializedName("exclude_ids")
         List<String> excludeIds;
+        @SerializedName("exclude_material_ids")
+        List<String> excludedMaterialIds;
         @SerializedName("excluded_words")
         List<String> excludedWords;
     }

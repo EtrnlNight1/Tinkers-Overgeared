@@ -15,12 +15,18 @@
     "netherite", "brass", "bronze", "steel", "electrum", "invar", "constantan", "pewter", "rose_gold", "pig_iron", "solder"
   ],
   "modded_and_extra_materials": [
-    "manyullyn", "hepatizon", "slimesteel", "soulsteel", "knightslime", "queens_slime", "cinderslime", "knightmetal", "amethyst_bronze",
+    "manyullyn", "hepatizon", "slimesteel", "soulsteel", "knightslime", "queens_slime", "cinderslime", "knightmetal", "amethyst_bronze", "nicrosil",
     "mithril", "mythril", "pyrium", "aeternium", "cincinnasite", "terminite", "thallasium",
     "nethersteel", "netherite_zinc", "netherite_rose_quartz", "netheriterozequartzingot", "industrial_iron", "cast_iron"
   ],
   "include_ids": [],
   "exclude_ids": [],
+  "exclude_material_ids": [
+    "tconstruct:ironwood",
+    "tconstruct:steeleaf",
+    "tconstruct:fiery",
+    "tconstruct:plated_slimewood"
+  ],
   "excluded_words": [
     "heated", "hot", "molten", "nugget", "dust", "ore", "raw", "scrap", "fake", "brick", "plate", "gear", "block", "sheet",
     "ingot_cast", "cast_ingot", "casting", "mold", "mould", "pattern", "template", "blueprint", "die", "press", "stamp",

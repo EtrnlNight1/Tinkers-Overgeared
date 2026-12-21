@@ -1,0 +1,13 @@
+{
+  "values": [
+    "tconstruct:helmet_plating",
+    "tconstruct:chestplate_plating",
+    "tconstruct:leggings_plating",
+    "tconstruct:boots_plating",
+    "tconstruct:maille",
+    "tconstruct:shield_core",
+    "tconstruct:ribcage",
+    "tconstruct:shell",
+    "tconstruct:laces"
+  ]
+}

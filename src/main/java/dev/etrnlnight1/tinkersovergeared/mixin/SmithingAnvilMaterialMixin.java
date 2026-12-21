@@ -1,7 +1,6 @@
 package dev.etrnlnight1.tinkersovergeared.mixin;
 
 import dev.etrnlnight1.tinkersovergeared.materials.ForgeMaterialResolver;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
@@ -10,7 +9,7 @@ import net.minecraft.world.item.ItemStack;
 import net.stirdrem.overgeared.block.custom.BaseSmithingAnvilBlock;
 import net.stirdrem.overgeared.block.entity.AbstractSmithingAnvilBlockEntity;
 import net.stirdrem.overgeared.recipe.ForgingRecipe;
-import net.minecraft.world.item.component.CustomData;
+import net.stirdrem.overgeared.util.items.RecipeWrapper;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -18,8 +17,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import slimeknights.tconstruct.library.materials.definition.MaterialId;
-import slimeknights.tconstruct.library.tools.part.IToolPart;
 
 /** Sets the mapped part material in Overgeared's real crafting path before quality is applied. */
 @Mixin(value = AbstractSmithingAnvilBlockEntity.class, remap = false)
@@ -46,22 +43,12 @@ abstract class SmithingAnvilMaterialMixin {
     private ItemStack tinkersOvergeared$setResolvedMaterial(ForgingRecipe recipe,
             HolderLookup.Provider registries) {
         ItemStack result = recipe.getResultItem(registries);
-        if (result.isEmpty() || !ForgeMaterialResolver.isDynamicPart(result)
-                || !(result.getItem() instanceof IToolPart part)) {
+        if (result.isEmpty() || !ForgeMaterialResolver.isDynamicPart(result)) {
             return result;
         }
         AbstractSmithingAnvilBlockEntity anvil = (AbstractSmithingAnvilBlockEntity) (Object) this;
-        ItemStack source = ItemStack.EMPTY;
-        for (int i = 0; i < 9; i++) {
-            source = ForgeMaterialResolver.findSourceIngot(anvil.getRenderStack(i));
-            if (!source.isEmpty()) break;
-        }
-        MaterialId material = ForgeMaterialResolver.resolveMaterial(source, part);
-        if (material == null) return result;
-        part.setMaterial(result, material);
-        CustomData.update(DataComponents.CUSTOM_DATA, result,
-                tag -> tag.remove(ForgeMaterialResolver.DYNAMIC_MATERIAL));
-        return result;
+        return ForgeMaterialResolver.resolveDynamicResultItem(recipe,
+                new RecipeWrapper(anvil.getItemHandler()), registries);
     }
 
     private String tinkersOvergeared$currentDynamicSource() {

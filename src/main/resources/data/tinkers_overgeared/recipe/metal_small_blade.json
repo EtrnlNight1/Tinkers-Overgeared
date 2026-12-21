@@ -6,24 +6,20 @@
   "needs_minigame": true,
   "has_polishing": true,
   "need_quenching": true,
-  "pattern": [
-    "# ",
-    " #"
-  ],
+  "blueprint": ["sword"],
+  "pattern": ["#", "#"],
   "key": {
-    "#": {
-      "tag": "tinkers_overgeared:iron_forge_stock",
-      "requires_heated": true
-    }
+    "#": { "tag": "tinkers_overgeared:heated_ingots", "requires_heated": true }
   },
   "result": {
+    "id": "tconstruct:small_blade",
+    "count": 1,
     "components": {
       "minecraft:custom_data": {
-        "Material": "tconstruct:iron"
+        "Material": "tconstruct:iron",
+        "tinkers_overgeared_dynamic_material": true
       }
-    },
-    "id": "tconstruct:hammer_head",
-    "count": 1
+    }
   },
   "show_notification": true
 }

@@ -1,5 +1,11 @@
 {
-  "replace": true,
+  "replace": false,
+  "remove": [
+    {
+      "id": "overgeared:steel_ingot",
+      "required": false
+    }
+  ],
   "values": [
     "tconstruct:seared_brick",
     "tconstruct:scorched_brick",

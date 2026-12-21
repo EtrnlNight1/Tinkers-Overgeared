@@ -6,6 +6,9 @@
   "mixins": [
     "TinkerStationQualityMixin",
     "CastingHeatMixin",
+    "OvergearedForgingMaterialMixin",
+    "SmithingAnvilMaterialMixin",
+    "SmithingAnvilPreviewMaterialMixin",
     "OvergearedSourceCoolingMixin",
     "OvergearedSteelIngotMixin"
   ],

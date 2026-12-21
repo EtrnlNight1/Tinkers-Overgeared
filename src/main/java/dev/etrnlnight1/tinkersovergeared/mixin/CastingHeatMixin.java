@@ -78,8 +78,10 @@ abstract class CastingHeatMixin {
 
         ResourceLocation coldId = BuiltInRegistries.ITEM.getKey(output.getItem());
         String path = coldId.getPath();
-        Item heatedItem = null;
-        if (path.endsWith("_ingot")) {
+        // Cast metal ingots always use the compatibility item. This keeps them
+        // separate from Overgeared's native heated items and avoids recipe overlap.
+        Item heatedItem = material == null ? null : TinkersOvergeared.heatedIngot(material.material());
+        if (heatedItem == null && path.endsWith("_ingot")) {
             ResourceLocation heatedId = ResourceLocation.fromNamespaceAndPath("overgeared", "heated_" + path);
             Item existing = BuiltInRegistries.ITEM.get(heatedId);
             if (existing != null && existing != net.minecraft.world.item.Items.AIR
@@ -87,7 +89,6 @@ abstract class CastingHeatMixin {
                 heatedItem = existing;
             }
         }
-        if (heatedItem == null && material != null) heatedItem = TinkersOvergeared.heatedIngot(material.material());
         if (heatedItem == null) return output;
 
         ItemStack heated = output.transmuteCopy(heatedItem, output.getCount());

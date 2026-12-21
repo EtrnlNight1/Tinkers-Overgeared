@@ -6,23 +6,18 @@
   "needs_minigame": true,
   "has_polishing": true,
   "need_quenching": true,
-  "blueprint": ["axe"],
-  "pattern": [
-    "##",
-    "# "
-  ],
+  "blueprint": ["handle"],
+  "pattern": ["#", " ", "#"],
   "key": {
-    "#": {
-      "tag": "tinkers_overgeared:iron_forge_stock",
-      "requires_heated": true
-    }
+    "#": { "tag": "tinkers_overgeared:heated_ingots", "requires_heated": true }
   },
   "result": {
-    "id": "tconstruct:small_axe_head",
-    "count": 1,
+    "id": "tconstruct:tool_handle",
+    "count": 2,
     "components": {
       "minecraft:custom_data": {
-        "Material": "tconstruct:iron"
+        "Material": "tconstruct:iron",
+        "tinkers_overgeared_dynamic_material": true
       }
     }
   },

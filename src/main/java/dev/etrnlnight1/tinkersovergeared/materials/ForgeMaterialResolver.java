@@ -36,6 +36,14 @@ public final class ForgeMaterialResolver {
                 .copyTag().getBoolean(DYNAMIC_MATERIAL);
     }
 
+    /** Removes the runtime-only marker from the static fallback shown in recipe viewers such as EMI. */
+    public static ItemStack resolveEmiPreview(ItemStack result) {
+        if (!isDynamicPart(result)) return result;
+        ItemStack preview = result.copy();
+        CustomData.update(DataComponents.CUSTOM_DATA, preview, tag -> tag.remove(DYNAMIC_MATERIAL));
+        return preview;
+    }
+
     public static ItemStack findSourceIngot(RecipeInput input) {
         for (int i = 0; i < input.size(); i++) {
             ItemStack source = findSourceIngot(input.getItem(i));

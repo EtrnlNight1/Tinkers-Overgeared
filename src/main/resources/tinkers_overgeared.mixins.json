@@ -9,6 +9,7 @@
     "OvergearedForgingMaterialMixin",
     "SmithingAnvilMaterialMixin",
     "SmithingAnvilPreviewMaterialMixin",
+    "OvergearedForgingEmiOutputMixin",
     "OvergearedSourceCoolingMixin",
     "OvergearedSteelIngotMixin"
   ],

@@ -1,0 +1,34 @@
+{
+  "type": "overgeared:forging",
+  "category": "tool_heads",
+  "hammering": 8,
+  "has_quality": true,
+  "needs_minigame": true,
+  "has_polishing": true,
+  "need_quenching": true,
+  "blueprint": [
+    "sword"
+  ],
+  "pattern": [
+    "###",
+    "## ",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "tag": "tinkers_overgeared:heated_ingots",
+      "requires_heated": true
+    }
+  },
+  "result": {
+    "id": "tconstruct:broad_blade",
+    "count": 1,
+    "components": {
+      "minecraft:custom_data": {
+        "Material": "tconstruct:iron",
+        "tinkers_overgeared_dynamic_material": true
+      }
+    }
+  },
+  "show_notification": true
+}

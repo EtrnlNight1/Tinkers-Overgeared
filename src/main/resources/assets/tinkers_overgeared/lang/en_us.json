@@ -1,7 +1,5 @@
 {
-  "itemGroup.tinkers_overgeared.quality_test_parts": "Tinkers × Overgeared Test Parts",
-  "item.tinkers_overgeared.poor_iron_small_axe_head": "Poor Iron Small Axe Head",
-  "item.tinkers_overgeared.expert_iron_small_axe_head": "Expert Iron Small Axe Head",
+  "itemGroup.tinkers_overgeared.test_tools": "Tinkers × Overgeared Test Tools",
   "item.tinkers_overgeared.creative_perfect_hammer": "Creative Perfect Hammer",
   "tooltype.overgeared.handle": "Tool Handle",
   "tooltype.overgeared.binding": "Tool Binding",

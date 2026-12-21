@@ -1,7 +1,6 @@
 {
   "replace": false,
   "values": [
-    "tinkers_overgeared:poor_iron_small_axe_head",
-    "tinkers_overgeared:expert_iron_small_axe_head"
+    "overgeared:iron_axe_head"
   ]
 }

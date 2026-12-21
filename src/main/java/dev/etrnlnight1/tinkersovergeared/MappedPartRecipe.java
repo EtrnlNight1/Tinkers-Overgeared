@@ -111,8 +111,6 @@ public record MappedPartRecipe(ToolBuildingRecipe building, Ingredient input, IT
 
     @SuppressWarnings({"rawtypes","unchecked"})
     public static String getQuality(ItemStack stack) {
-        String testQuality=stack.get(TinkersOvergeared.PART_QUALITY);
-        if(testQuality!=null) return testQuality.toLowerCase(java.util.Locale.ROOT);
         try {
             var type=net.minecraft.core.registries.BuiltInRegistries.DATA_COMPONENT_TYPE.get(
                     net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("overgeared","forging_quality"));
@@ -152,10 +150,8 @@ public record MappedPartRecipe(ToolBuildingRecipe building, Ingredient input, IT
                 : (net.minecraft.core.component.DataComponentType<Boolean>) type;
         for (int i = 0; i < Math.min(partCount, station.getInputCount()); i++) {
             ItemStack part = station.getInput(i);
-            boolean unpolishedTestPart = part.has(TinkersOvergeared.PART_QUALITY)
-                    && !Boolean.TRUE.equals(part.get(TinkersOvergeared.TEST_PART_POLISHED));
             boolean unpolishedOvergearedPart = polishedType != null && Boolean.FALSE.equals(part.get(polishedType));
-            if (!part.isEmpty() && (unpolishedTestPart || unpolishedOvergearedPart)) {
+            if (!part.isEmpty() && unpolishedOvergearedPart) {
                 return Math.max(0, sum - Math.max(1, partCount));
             }
         }

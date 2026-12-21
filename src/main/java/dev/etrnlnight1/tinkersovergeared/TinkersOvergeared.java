@@ -43,14 +43,8 @@ public final class TinkersOvergeared {
     private static final DeferredRegister<CreativeModeTab> TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD_ID);
     private static final DeferredHolder<CreativeModeTab, CreativeModeTab> TEST_TAB =
-            TABS.register("quality_test_parts", TinkersOvergeared::createTestTab);
+            TABS.register("test_tools", TinkersOvergeared::createTestTab);
     static final DeferredRegister.DataComponents COMPONENTS = DeferredRegister.createDataComponents(MOD_ID);
-    static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> PART_QUALITY =
-            COMPONENTS.registerComponentType("part_quality", b -> b.persistent(Codec.STRING)
-                    .networkSynchronized(ByteBufCodecs.STRING_UTF8));
-    static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> TEST_PART_POLISHED =
-            COMPONENTS.registerComponentType("test_part_polished", b -> b.persistent(Codec.BOOL)
-                    .networkSynchronized(ByteBufCodecs.BOOL));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> HEATED_SOURCE_ITEM =
             COMPONENTS.registerComponentType("heated_source_item", b -> b.persistent(Codec.STRING)
                     .networkSynchronized(ByteBufCodecs.STRING_UTF8));
@@ -63,16 +57,8 @@ public final class TinkersOvergeared {
 
     static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<MappedPartRecipe>> MAPPED_PART =
             SERIALIZERS.register("mapped_part", () -> LoadableRecipeSerializer.of(MappedPartRecipe.LOADER));
-    static final DeferredHolder<Item, Item> POOR_HEAD = testPart("poor_iron_small_axe_head", "poor");
-    static final DeferredHolder<Item, Item> EXPERT_HEAD = testPart("expert_iron_small_axe_head", "expert");
     public static final DeferredHolder<Item, Item> CREATIVE_PERFECT_HAMMER =
             ITEMS.registerSimpleItem("creative_perfect_hammer");
-
-    private static DeferredHolder<Item, Item> testPart(String id, String quality) {
-        return ITEMS.register(id, () -> new Item(new Item.Properties()
-                .component(PART_QUALITY, quality)
-                .component(TEST_PART_POLISHED, false)));
-    }
 
     private static Map<String,DeferredHolder<Item,Item>> registerHeatedIngots() {
         Map<String,DeferredHolder<Item,Item>> registered = new LinkedHashMap<>();
@@ -92,10 +78,9 @@ public final class TinkersOvergeared {
 
     private static CreativeModeTab createTestTab() {
         return CreativeModeTab.builder()
-                .title(Component.translatable("itemGroup.tinkers_overgeared.quality_test_parts"))
-                .icon(() -> new ItemStack(EXPERT_HEAD.get()))
+                .title(Component.translatable("itemGroup.tinkers_overgeared.test_tools"))
+                .icon(() -> new ItemStack(CREATIVE_PERFECT_HAMMER.get()))
                 .displayItems((parameters, output) -> {
-                    output.accept(POOR_HEAD.get()); output.accept(EXPERT_HEAD.get());
                     output.accept(CREATIVE_PERFECT_HAMMER.get());
                 }).build();
     }
@@ -140,8 +125,6 @@ public final class TinkersOvergeared {
                 event.getToolTip().add(Component.literal("Source ingot: " + heatedSource).withStyle(ChatFormatting.GRAY));
             }
         }
-        String q=event.getItemStack().get(PART_QUALITY);
-        if(q!=null) event.getToolTip().add(Component.literal("Test quality: "+q+" (unpolished)"));
         Integer assembledQuality = event.getItemStack().get(ASSEMBLED_QUALITY);
         if (assembledQuality != null) {
             String qualityKey = switch (Math.max(0, Math.min(4, assembledQuality))) {

@@ -36,7 +36,7 @@ The default transform was previewed on dark steel, Manyullyn, iron binding, copp
 
 ## Heated Tinkers part integration
 
-`generateHeatedIngotResources` reads the configured material lists, creates heated ingot models and tags, searches the pinned Neo Tinkers jar for matching ingot source textures, and transforms matching Tinkers material-part sprites. It writes each sprite as an `_heated.png` sibling under the Tinkers texture namespace and adds single-sprite sources to a generated copy of the pinned Tinkers block-atlas source file. This preserves the base atlas entries from the pinned Tinkers jar and registers the generated variants.
+`generateHeatedIngotResources` reads the configured material lists, creates heated ingot models and tags, searches the pinned Neo Tinkers jar for matching ingot source textures, and transforms matching Tinkers material-part sprites. It writes each sprite as an `_heated.png` sibling under the Tinkers texture namespace and adds single-sprite sources to a generated copy of the pinned Tinkers block-atlas source file. It transforms every pixel in vertically stacked frame images and copies each source `.png.mcmeta` beside the heated image, preserving frame timing and interpolation. Metadata larger than 1 MiB fails generation. This preserves the base atlas entries from the pinned Tinkers jar and registers the generated variants.
 
 Generated heated ingot IDs are added to both `tinkers_overgeared:heated_ingots` and Overgeared's `heated_metals` item tag. The generated sprites cover material textures whose resource names end with a configured material path. The generator only sees source textures in the pinned Neo Tinkers jar; add-on-owned namespaces and materials absent from the configured list need explicit support later.
 

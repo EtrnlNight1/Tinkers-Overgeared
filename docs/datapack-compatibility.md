@@ -1,6 +1,6 @@
 # Datapack compatibility authoring
 
-This guide covers the 1.2.1 datapack extension for an unusual cold ingot item that already has a usable Neo Tinkers melting and material-casting route. It does not add item registrations or invent a new Tinkers material. The server's item tags and recipe data remain the source of truth, so the same eligibility is used by casting, forging, JEI, and EMI.
+This guide covers the 1.2.1 datapack extension for an unusual cold ingot item that already has a usable Neo Tinkers melting and material route. A route may be an ordinary casting-fluid recipe or a composite-fluid recipe with a declared input material. It does not add item registrations or invent a new Tinkers material. The server's item tags and recipe data remain the source of truth, so the same eligibility is used by casting, forging, JEI, and EMI.
 
 ## Explicitly allow an unusual source item
 
@@ -31,7 +31,7 @@ my_compat_pack/
 Replace `examplemod:foundry_puck` with the real cold source item ID. The item still must satisfy all of these checks:
 
 1. Neo Tinkers can melt the item to a fluid.
-2. Neo Tinkers maps that fluid through a material-casting route to a known material.
+2. Neo Tinkers maps that fluid through a material-casting or composite-fluid route to a known material. For a composite route, its declared input material must make the route valid.
 3. That material is supported by the forged Tinkers part when the ingot is later used at an anvil.
 4. A heated item is available. Prefer a compatibility item already registered for the resolved material. If the item path ends in `_ingot`, the engine can also use `overgeared:heated_<source path>` when that existing item is in `overgeared:heated_metals`.
 5. The heated item belongs to `tinkers_overgeared:heated_ingots`, which is the ingredient tag used by the dynamic anvil recipes. If using the Overgeared fallback item, add it to this tag too.
@@ -46,7 +46,7 @@ Hold the cold source item and run this operator command:
 /tinkers_overgeared compat inspect
 ```
 
-Use the report to check its item ID, matching item tags, Tinkers melting-fluid route, resolved material, and final detector result. If the route is missing, adding the compatibility tag cannot make the item a valid forging input. Fix or add the Tinkers melting/material-casting recipe data first.
+Use the report to check its item ID, matching item tags, Tinkers melting-fluid route, resolved material, and final detector result. Composite routes include their required input material in the report. If the route is missing, adding the compatibility tag cannot make the item a valid forging input. Fix or add the Tinkers melting/material route first.
 
 ## Add a missing heat source
 
@@ -84,7 +84,7 @@ data/tinkers_overgeared/tags/item/heated_ingots.json
 }
 ```
 
-The detector still checks the cold source item stored on the heated stack. Dynamic viewer variants are created only when the cold item has an exact Tinkers material route and the heated item satisfies the actual recipe ingredient. This keeps JEI/EMI choices aligned with runtime forging.
+The detector still checks the cold source item stored on the heated stack. Dynamic viewer variants are created only when the cold item has an exact Tinkers material route, including a valid composite route, and the heated item satisfies the actual recipe ingredient. This keeps JEI/EMI choices aligned with runtime forging.
 
 ## What a datapack cannot add
 

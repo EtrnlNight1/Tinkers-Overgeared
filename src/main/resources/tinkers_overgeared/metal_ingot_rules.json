@@ -15,7 +15,7 @@
     "netherite", "brass", "bronze", "steel", "electrum", "invar", "constantan", "pewter", "rose_gold", "pig_iron", "solder"
   ],
   "modded_and_extra_materials": [
-    "manyullyn", "hepatizon", "slimesteel", "soulsteel", "knightslime", "queens_slime", "cinderslime", "knightmetal", "amethyst_bronze", "nicrosil",
+    "manyullyn", "hepatizon", "slimesteel", "soulsteel", "knightslime", "queens_slime", "cinderslime", "knightmetal", "steeleaf", "fiery", "amethyst_bronze", "nicrosil",
     "mithril", "mythril", "pyrium", "aeternium", "cincinnasite", "terminite", "thallasium",
     "nethersteel", "netherite_zinc", "netherite_rose_quartz", "netheriterozequartzingot", "industrial_iron", "cast_iron"
   ],
@@ -23,8 +23,6 @@
   "exclude_ids": [],
   "exclude_material_ids": [
     "tconstruct:ironwood",
-    "tconstruct:steeleaf",
-    "tconstruct:fiery",
     "tconstruct:plated_slimewood"
   ],
   "excluded_words": [

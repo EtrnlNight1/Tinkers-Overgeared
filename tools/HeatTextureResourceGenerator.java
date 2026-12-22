@@ -17,6 +17,8 @@ import java.util.zip.ZipFile;
 
 /** Generates heated ingot items and heated Tinkers material-part sprites. */
 public final class HeatTextureResourceGenerator {
+    private static final int MAX_TEXTURE_METADATA_BYTES = 1024 * 1024;
+
     private HeatTextureResourceGenerator() {}
 
     public static void main(String[] args) throws IOException {
@@ -57,6 +59,7 @@ public final class HeatTextureResourceGenerator {
                             throw new IOException("No PNG writer for " + textureOutput);
                         }
                     }
+                    copyTextureMetadata(neoTinkers, textureEntry, textureOutput);
                     write(modelPath, "{\n  \"parent\": \"minecraft:item/generated\",\n  \"textures\": {\n    \"layer0\": \"tinkers_overgeared:item/heated_ingots/" + materialPath + "\"\n  }\n}\n");
                 }
             }
@@ -86,6 +89,7 @@ public final class HeatTextureResourceGenerator {
                         throw new IOException("No PNG writer for " + outputTexture);
                     }
                 }
+                copyTextureMetadata(neoTinkers, name, outputTexture);
                 String texturePath = name.substring("assets/tconstruct/textures/".length(), name.length() - 4)
                         + "_heated";
                 heatedSprites.add("tconstruct:" + texturePath);
@@ -126,6 +130,28 @@ public final class HeatTextureResourceGenerator {
                     || textureName.endsWith("_minecraft_" + material)) return material;
         }
         return null;
+    }
+
+    /** Copies animation metadata for stacked frames and removes stale metadata when the source is static. */
+    private static void copyTextureMetadata(ZipFile jar, String textureEntryName, Path textureOutput) throws IOException {
+        var metadataEntry = jar.getEntry(textureEntryName + ".mcmeta");
+        Path metadataOutput = textureOutput.resolveSibling(textureOutput.getFileName() + ".mcmeta");
+        if (metadataEntry == null) {
+            Files.deleteIfExists(metadataOutput);
+            return;
+        }
+        if (metadataEntry.getSize() > MAX_TEXTURE_METADATA_BYTES) {
+            throw new IOException("Texture metadata exceeds " + MAX_TEXTURE_METADATA_BYTES + " bytes: "
+                    + textureEntryName + ".mcmeta");
+        }
+        try (InputStream input = jar.getInputStream(metadataEntry)) {
+            byte[] metadata = input.readNBytes(MAX_TEXTURE_METADATA_BYTES + 1);
+            if (metadata.length > MAX_TEXTURE_METADATA_BYTES) {
+                throw new IOException("Texture metadata exceeds " + MAX_TEXTURE_METADATA_BYTES + " bytes: "
+                        + textureEntryName + ".mcmeta");
+            }
+            Files.write(metadataOutput, metadata);
+        }
     }
 
     /** Preserve Tinkers' own atlas sources and add generated sprite IDs to its item atlas. */

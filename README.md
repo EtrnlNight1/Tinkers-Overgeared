@@ -6,9 +6,9 @@ Cast eligible Tinkers ingots on a heated casting table, forge native Tinkers par
 
 **Minecraft:** 1.21.1  
 **Mod loader:** NeoForge 21.1.268  
-**Current release:** 1.2.2
+**Current release:** 1.3.0
 
-**Status:** Provisional compatibility add-on API; provider behavior still needs in-game verification
+**Status:** Twilight Forest Steeleaf, Fiery, and Knightmetal Tinkers material paths are supported; Fiery casting and heated texture behavior were confirmed in game
 
 ## What it adds
 
@@ -76,6 +76,8 @@ Install these dependencies on both the client and server:
 | [Neo Mantle](https://www.curseforge.com/minecraft/mc-mods/neomantle/files/10422731) | 1.21.1-1.21.0-v31 |
 | [Overgeared](https://www.curseforge.com/minecraft/mc-mods/overgeared/files/10437022) | 1.21.1-1.7.5 NeoForge |
 
+Twilight Forest is optional. With Twilight Forest `1.21.1-4.8.3345` and Neo Tinkers v41 installed, this mod recognizes Steeleaf and Fiery using their existing material/fluid data. Knightmetal compatibility was already supported. Ironwood and Twilight Forest's ordinary finished tools are outside this metal Tinkers-part path.
+
 Other versions may work, but have not been verified and are not guaranteed to be compatible.
 
 ## License
@@ -116,6 +118,7 @@ The compiled mod jar is written to `build/libs/`.
 
 ## Technical documentation
 
+- [Version 1.3.0 notes](versions/1.3.0.md) — Twilight Forest material compatibility and animated heated texture metadata
 - [Version 1.2.2 notes](versions/1.2.2.md) — add-on provider API foundation and diagnostics
 - [Version 1.2.1 notes](versions/1.2.1.md) — datapack compatibility authoring in progress
 - [Version 1.2.0 notes](versions/1.2.0.md) — internal compatibility diagnostics and route-backed recipe variants
@@ -141,7 +144,7 @@ Replace `D:\textures\steel_ingot.png` with any still PNG texture. The output kee
 
 ## Coverage and limits
 
-The compatibility covers the mapped Overgeared metal toolhead recipes and the added Tinkers broad axe head, broad blade, tough handle, tough binding, bow limb, bow grip, large plate, four armor plating parts, and maille. Eligibility depends on the configured metal rules, a Tinkers melting route, and stats that the target part accepts.
+The compatibility covers the mapped Overgeared metal toolhead recipes and the added Tinkers broad axe head, broad blade, tough handle, tough binding, bow limb, bow grip, large plate, four armor plating parts, and maille. Eligibility depends on the configured metal rules, a Tinkers melting/material route, and stats that the target part accepts. Composite-fluid routes are supported for materials such as Fiery.
 
 Arrow parts, bowstrings, shield cores, and Slimesuit parts remain outside the heated-metal recipe path because they are builder-only, non-metal, or composite parts in Tinkers. The new anvil patterns for additional parts are compatibility recipes and do not reproduce an Overgeared source pattern. Third-party material coverage has not been verified.
 

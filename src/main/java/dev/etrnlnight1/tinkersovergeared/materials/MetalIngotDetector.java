@@ -114,7 +114,21 @@ public final class MetalIngotDetector {
             } else {
                 MaterialFluidRecipe route = MaterialCastingLookup.getCastingFluid(melting.result().get().getFluid());
                 if (route == MaterialFluidRecipe.EMPTY || route.getOutput().isUnknown()) {
-                    ingot.add("Melting fluid has no known Tinkers material-casting route.");
+                    List<MaterialFluidRecipe> compositeRoutes = matchingCompositeRoutes(
+                            melting.result().get().getFluid());
+                    List<MaterialFluidRecipe> eligibleCompositeRoutes = eligibleCompositeRoutes(
+                            compositeRoutes, itemId, tags, explicitlyIncluded || datapackRouteOptIn
+                                    || providerMaterial.material() != null);
+                    if (eligibleCompositeRoutes.size() == 1) {
+                        MaterialFluidRecipe composite = eligibleCompositeRoutes.get(0);
+                        ingot.add("Melting fluid resolves through Tinkers composite material route "
+                                + composite.getId() + " to " + composite.getOutput().getId()
+                                + " using input material " + composite.getInput().getId() + ".");
+                    } else if (eligibleCompositeRoutes.size() > 1) {
+                        ingot.add("Rejected: melting fluid matches multiple eligible Tinkers composite material routes.");
+                    } else {
+                        ingot.add("Melting fluid has no known eligible Tinkers material-casting or composite route.");
+                    }
                 } else if (RULES.excludedMaterialIds().contains(route.getOutput().getId())) {
                     ingot.add("Tinkers route resolves to excluded material " + route.getOutput().getId() + ".");
                 } else {
@@ -271,7 +285,7 @@ public final class MetalIngotDetector {
      * Detects a metal tool part from Tinkers' own part/material data. The stack must carry a valid
      * material, the part must support it and have its part stats, and the material must be in
      * Tinkers' existing metal/alloy compatibility tags or match the legacy configured vocabulary.
-     * A registered material casting-fluid route is also required.
+     * A registered material casting-fluid or composite-fluid route is also required.
      */
     public static PartMatch findMetalPart(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return null;
@@ -290,7 +304,8 @@ public final class MetalIngotDetector {
         Match configured = matchMaterial(material.getPath());
         if (!taggedMetal && configured == null) return findAdaptedMetalPart(stack);
 
-        boolean hasCastRoute = !MaterialCastingLookup.getCastingFluids(variant).isEmpty();
+        boolean hasCastRoute = !MaterialCastingLookup.getCastingFluids(variant).isEmpty()
+                || !MaterialCastingLookup.getCompositeFluids(variant).isEmpty();
         if (!hasCastRoute) return findAdaptedMetalPart(stack);
         MaterialGroup group = configured == null ? MaterialGroup.MODDED_OR_EXTRA : configured.group();
         ResourceLocation evidence = MaterialRegistry.getInstance().isInTag(material, TinkerTags.Materials.COMPATABILITY_METALS)
@@ -394,7 +409,13 @@ public final class MetalIngotDetector {
         FluidStack fluid = melting.result().get();
         if (fluid.isEmpty()) return null;
         MaterialFluidRecipe materialFluid = MaterialCastingLookup.getCastingFluid(fluid.getFluid());
-        if (materialFluid == MaterialFluidRecipe.EMPTY || materialFluid.getOutput().isUnknown()) return null;
+        if (materialFluid == MaterialFluidRecipe.EMPTY || materialFluid.getOutput().isUnknown()) {
+            List<MaterialFluidRecipe> compositeRoutes = eligibleCompositeRoutes(
+                    matchingCompositeRoutes(fluid.getFluid()), BuiltInRegistries.ITEM.getKey(stack.getItem()),
+                    matchingTags, explicitMaterialRouteAllowed);
+            if (compositeRoutes.size() != 1) return null;
+            materialFluid = compositeRoutes.get(0);
+        }
         MaterialId materialId = materialFluid.getOutput().getId();
         if (RULES.excludedMaterialIds().contains(materialId)) return null;
 
@@ -405,6 +426,52 @@ public final class MetalIngotDetector {
         ResourceLocation evidence = matchingTags.isEmpty() ? null : matchingTags.get(0).location();
         return new Match(configured == null ? MaterialGroup.MODDED_OR_EXTRA : configured.group(),
                 materialId.getPath(), materialId, evidence, explicitMaterialRouteAllowed);
+    }
+
+    /** Finds composite routes whose fluid matches and whose declared input material makes the route usable. */
+    private static List<MaterialFluidRecipe> matchingCompositeRoutes(net.minecraft.world.level.material.Fluid fluid) {
+        return MaterialCastingLookup.getAllCompositeFluids().stream()
+                .filter(route -> route.getInput() != null
+                        && route.matches(fluid, route.getInput().getVariant())
+                        && !route.getOutput().isUnknown())
+                .toList();
+    }
+
+    /** Keeps composite-route detection conservative when one fluid can produce multiple materials. */
+    private static List<MaterialFluidRecipe> eligibleCompositeRoutes(List<MaterialFluidRecipe> routes,
+                                                                      ResourceLocation itemId,
+                                                                      List<TagKey<Item>> matchingTags,
+                                                                      boolean explicitMaterialRouteAllowed) {
+        Map<MaterialId, MaterialFluidRecipe> uniqueEligible = new LinkedHashMap<>();
+        routes.stream()
+                .filter(route -> {
+                    MaterialId id = route.getOutput().getId();
+                    return !RULES.excludedMaterialIds().contains(id)
+                            && (MaterialRegistry.getInstance().isInTag(id, TinkerTags.Materials.COMPATABILITY_METALS)
+                            || MaterialRegistry.getInstance().isInTag(id, TinkerTags.Materials.COMPATABILITY_ALLOYS)
+                            || matchMaterial(id.getPath()) != null || explicitMaterialRouteAllowed);
+                })
+                .forEach(route -> uniqueEligible.putIfAbsent(route.getOutput().getId(), route));
+        List<MaterialFluidRecipe> eligible = List.copyOf(uniqueEligible.values());
+        if (eligible.size() <= 1) return eligible;
+
+        Map<MaterialId, MaterialFluidRecipe> uniqueSourceMatches = new LinkedHashMap<>();
+        eligible.stream()
+                .filter(route -> sourceIdentifiesMaterial(itemId, matchingTags, route.getOutput().getId()))
+                .forEach(route -> uniqueSourceMatches.putIfAbsent(route.getOutput().getId(), route));
+        return uniqueSourceMatches.size() == 1 ? List.copyOf(uniqueSourceMatches.values()) : List.of();
+    }
+
+    private static boolean sourceIdentifiesMaterial(ResourceLocation itemId, List<TagKey<Item>> matchingTags,
+                                                     MaterialId materialId) {
+        String path = materialId.getPath();
+        Match itemMatch = matchMaterial(itemId.getPath());
+        if (itemMatch != null && itemMatch.materialId() == null && itemMatch.material().equals(path)) return true;
+        for (TagKey<Item> tag : matchingTags) {
+            String tagPath = tag.location().getPath();
+            if (tagPath.equals("ingots/" + path)) return true;
+        }
+        return false;
     }
 
     /** Lists matching effective ingot tags, including material-specific tags and nested tag references. */

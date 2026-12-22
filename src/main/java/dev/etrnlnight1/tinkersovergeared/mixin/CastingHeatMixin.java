@@ -77,7 +77,7 @@ abstract class CastingHeatMixin {
 
         MetalIngotDetector.Match material = MetalIngotDetector.find(output);
         if (material == null || material.materialId() == null) return output;
-        if (!MeltingRecipeLookup.canMelt(output.getItem())) return output;
+        if (!MeltingRecipeLookup.canMelt(output.getItem()) && !material.explicitItem()) return output;
 
         ResourceLocation coldId = BuiltInRegistries.ITEM.getKey(output.getItem());
         // Prefer our per-material item, then an existing Overgeared alias for datapack-added sources.

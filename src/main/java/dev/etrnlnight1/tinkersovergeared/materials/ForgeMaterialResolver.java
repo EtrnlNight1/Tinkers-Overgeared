@@ -1,6 +1,9 @@
 package dev.etrnlnight1.tinkersovergeared.materials;
 
 import dev.etrnlnight1.tinkersovergeared.TinkersOvergeared;
+import dev.etrnlnight1.tinkersovergeared.api.CompatibilityProviders;
+import dev.etrnlnight1.tinkersovergeared.api.PartMaterialAdapter;
+import dev.etrnlnight1.tinkersovergeared.diagnostics.CompatibilityDiagnostics;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -86,9 +89,12 @@ public final class ForgeMaterialResolver {
         ResourceLocation id = ResourceLocation.tryParse(sourceId);
         if (id == null) return ItemStack.EMPTY;
         Item sourceItem = BuiltInRegistries.ITEM.get(id);
-        if (sourceItem == Items.AIR || !MeltingRecipeLookup.canMelt(sourceItem)) return ItemStack.EMPTY;
+        if (sourceItem == Items.AIR) return ItemStack.EMPTY;
         ItemStack source = new ItemStack(sourceItem);
-        return MetalIngotDetector.find(source) == null ? ItemStack.EMPTY : source;
+        MetalIngotDetector.Match match = MetalIngotDetector.find(source);
+        if (match == null || match.materialId() == null
+                || (!MeltingRecipeLookup.canMelt(sourceItem) && !match.explicitItem())) return ItemStack.EMPTY;
+        return source;
     }
 
     public static MaterialId resolveMaterial(ItemStack source, IToolPart part) {
@@ -101,6 +107,16 @@ public final class ForgeMaterialResolver {
             if (generation == MATERIAL_CACHE_GENERATION.get()) return resolved.orElse(null);
             MATERIAL_CACHE.remove(key, resolved);
         }
+    }
+
+    /** Resolves a material against either a native Tinkers part or a registered part adapter. */
+    public static MaterialId resolveMaterial(ItemStack source, ItemStack partTemplate) {
+        if (source.isEmpty() || partTemplate.isEmpty()) return null;
+        if (partTemplate.getItem() instanceof IToolPart part) return resolveMaterial(source, part);
+        MetalIngotDetector.Match detected = MetalIngotDetector.find(source);
+        if (detected == null || detected.materialId() == null) return null;
+        PartMaterialAdapterResolution resolution = findPartAdapter(partTemplate, detected.materialId());
+        return resolution.ambiguous() || resolution.adapter() == null ? null : detected.materialId();
     }
 
     private static MaterialId resolveMaterialUncached(ItemStack source, IToolPart part) {
@@ -138,8 +154,20 @@ public final class ForgeMaterialResolver {
         for (int i = 0; i < Math.min(input.size(), 9); i++) {
             ItemStack heated = input.getItem(i);
             if (!heated.is(HEATED_INGOTS)) continue;
+            MaterialId actual = resolveMaterial(findSourceIngot(heated), part);
+            if (actual == null || !actual.equals(expected)) return false;
+            found = true;
+        }
+        return found;
+    }
+
+    private static boolean allPatternIngotsUseMaterial(RecipeInput input, ItemStack partTemplate, MaterialId expected) {
+        boolean found = false;
+        for (int i = 0; i < Math.min(input.size(), 9); i++) {
+            ItemStack heated = input.getItem(i);
+            if (!heated.is(HEATED_INGOTS)) continue;
             ItemStack source = findSourceIngot(heated);
-            MaterialId actual = resolveMaterial(source, part);
+            MaterialId actual = resolveMaterial(source, partTemplate);
             if (actual == null || !actual.equals(expected)) return false;
             found = true;
         }
@@ -155,9 +183,8 @@ public final class ForgeMaterialResolver {
             if (reforgeInput.isEmpty()) return null;
             return MetalIngotDetector.findMetalPart(reforgeInput).materialId();
         }
-        if (!(preview.getItem() instanceof IToolPart part)) return null;
-        MaterialId material = resolveMaterial(findSourceIngot(input), part);
-        return material != null && allPatternIngotsUseMaterial(input, part, material) ? material : null;
+        MaterialId material = resolveMaterial(findSourceIngot(input), preview);
+        return material != null && allPatternIngotsUseMaterial(input, preview, material) ? material : null;
     }
 
     /** Builds the dynamic result used by both the anvil output and its client ghost preview. */
@@ -169,24 +196,79 @@ public final class ForgeMaterialResolver {
         if (material == null) return result;
         if (isDynamicReforge(result)) {
             ItemStack reforgeInput = findHeatedMetalPartInput(input);
-            if (reforgeInput.isEmpty() || !(reforgeInput.getItem() instanceof IToolPart)) return result;
+            if (reforgeInput.isEmpty()) return result;
             result = new ItemStack(reforgeInput.getItem(), result.getCount());
             result.applyComponents(reforgeInput.getComponentsPatch());
             result.remove(ModComponents.HEATED_TIME.get());
             result.remove(TinkersOvergeared.HEATED_SOURCE_ITEM);
         }
-        if (!(result.getItem() instanceof IToolPart part)) return result;
-        part.setMaterial(result, material);
+        ItemStack materialized = applyMaterial(result, material);
+        if (materialized.isEmpty()) return result;
+        result = materialized;
         CustomData.update(DataComponents.CUSTOM_DATA, result,
                 tag -> { tag.remove(DYNAMIC_MATERIAL); tag.remove(DYNAMIC_REFORGE); });
         return result;
     }
 
+    private static ItemStack applyMaterial(ItemStack stack, MaterialId material) {
+        if (stack.getItem() instanceof IToolPart part) {
+            if (!part.canUseMaterial(material)
+                    || MaterialRegistry.getInstance().getMaterialStats(material, part.getStatType()).isEmpty()) {
+                return ItemStack.EMPTY;
+            }
+            part.setMaterial(stack, material);
+            return stack;
+        }
+        PartMaterialAdapterResolution resolution = findPartAdapter(stack, material);
+        if (resolution.ambiguous() || resolution.adapter() == null) return ItemStack.EMPTY;
+        try {
+            ItemStack output = resolution.adapter().withMaterial(stack.copy(), material);
+            if (output == null || output.isEmpty() || !resolution.adapter().supports(output.copy(), material)) {
+                CompatibilityDiagnostics.resolutionFailure("part adapter returned an invalid materialized stack",
+                        BuiltInRegistries.ITEM.getKey(stack.getItem()), material.getId(),
+                        new IllegalStateException("Adapter " + resolution.providerId()));
+                return ItemStack.EMPTY;
+            }
+            return output;
+        } catch (RuntimeException exception) {
+            CompatibilityDiagnostics.providerFailure("part material", resolution.providerId(),
+                    BuiltInRegistries.ITEM.getKey(stack.getItem()), material.getId(), exception);
+            return ItemStack.EMPTY;
+        }
+    }
+
+    private static PartMaterialAdapterResolution findPartAdapter(ItemStack stack, MaterialId material) {
+        List<CompatibilityProviders.RegisteredPartMaterialAdapter> matches = new ArrayList<>();
+        for (CompatibilityProviders.RegisteredPartMaterialAdapter registration
+                : CompatibilityProviders.snapshot().partAdapters()) {
+            try {
+                if (registration.adapter().supports(stack.copy(), material)) matches.add(registration);
+            } catch (RuntimeException exception) {
+                CompatibilityDiagnostics.providerFailure("part material", registration.id(),
+                        BuiltInRegistries.ITEM.getKey(stack.getItem()), material.getId(), exception);
+            }
+        }
+        if (matches.size() > 1) {
+            CompatibilityDiagnostics.resolutionFailure("ambiguous part adapters for "
+                            + BuiltInRegistries.ITEM.getKey(stack.getItem()),
+                    BuiltInRegistries.ITEM.getKey(stack.getItem()), material.getId(),
+                    new IllegalStateException(matches.stream()
+                            .map(CompatibilityProviders.RegisteredPartMaterialAdapter::id).toList().toString()));
+            return new PartMaterialAdapterResolution(null, null, true);
+        }
+        if (matches.isEmpty()) return new PartMaterialAdapterResolution(null, null, false);
+        var registration = matches.get(0);
+        return new PartMaterialAdapterResolution(registration.id(), registration.adapter(), false);
+    }
+
+    private record PartMaterialAdapterResolution(ResourceLocation providerId, PartMaterialAdapter adapter,
+                                                 boolean ambiguous) {}
+
     /** Finds any hot, unqualified Tinkers part with a real metal casting route. */
     public static ItemStack findHeatedMetalPartInput(RecipeInput input) {
         for (int i = 0; i < Math.min(input.size(), 9); i++) {
             ItemStack candidate = input.getItem(i);
-            if (candidate.isEmpty() || !(candidate.getItem() instanceof IToolPart)
+            if (candidate.isEmpty()
                     || !Boolean.TRUE.equals(candidate.get(ModComponents.HEATED_COMPONENT.get()))
                     || candidate.has(ModComponents.FORGING_QUALITY.get())) continue;
             if (MetalIngotDetector.findMetalPart(candidate) != null) return candidate;

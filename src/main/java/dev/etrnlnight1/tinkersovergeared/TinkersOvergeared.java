@@ -5,6 +5,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -34,6 +35,9 @@ import dev.etrnlnight1.tinkersovergeared.materials.MetalIngotDetector;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import dev.etrnlnight1.tinkersovergeared.commands.CompatInspectCommand;
+import dev.etrnlnight1.tinkersovergeared.api.CompatibilityProviders;
+import dev.etrnlnight1.tinkersovergeared.diagnostics.CompatibilityDiagnostics;
+import java.time.Duration;
 
 @Mod(TinkersOvergeared.MOD_ID)
 public final class TinkersOvergeared {
@@ -117,8 +121,23 @@ public final class TinkersOvergeared {
         NeoForge.EVENT_BUS.addListener(TinkersOvergeared::tooltip);
         NeoForge.EVENT_BUS.addListener(TinkersOvergeared::applyQualityAttributes);
         NeoForge.EVENT_BUS.addListener(CompatInspectCommand::register);
-        NeoForge.EVENT_BUS.addListener((AddReloadListenerEvent event) ->
-                event.addListener((ResourceManagerReloadListener) ignored -> ForgeMaterialResolver.clearCaches()));
+        modBus.addListener(TinkersOvergeared::freezeCompatibilityProviders);
+        NeoForge.EVENT_BUS.addListener((AddReloadListenerEvent event) -> event.addListener(
+                (ResourceManagerReloadListener) ignored -> {
+                    long started = System.nanoTime();
+                    ForgeMaterialResolver.clearCaches();
+                    CompatibilityDiagnostics.cachesInvalidated("server datapack", Duration.ofNanos(
+                            System.nanoTime() - started), 2);
+                }));
+    }
+
+    private static void freezeCompatibilityProviders(FMLCommonSetupEvent event) {
+        event.enqueueWork(() -> {
+            CompatibilityProviders.Snapshot snapshot = CompatibilityProviders.freeze();
+            CompatibilityDiagnostics.startupSummary(snapshot.apiVersion(),
+                    snapshot.sourceProviders().size(), snapshot.partAdapters().size(),
+                    snapshot.recipeFamilyProviders().size());
+        });
     }
 
     private static void applyQualityAttributes(ItemAttributeModifierEvent event) {

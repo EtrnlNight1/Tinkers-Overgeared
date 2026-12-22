@@ -1,6 +1,10 @@
 package dev.etrnlnight1.tinkersovergeared.materials;
 
 import dev.etrnlnight1.tinkersovergeared.TinkersOvergeared;
+import dev.etrnlnight1.tinkersovergeared.api.CompatibilityProviders;
+import dev.etrnlnight1.tinkersovergeared.api.RecipeFamilyContext;
+import dev.etrnlnight1.tinkersovergeared.api.RecipeFamilyVariant;
+import dev.etrnlnight1.tinkersovergeared.diagnostics.CompatibilityDiagnostics;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -34,24 +38,86 @@ public final class DynamicForgingRecipeVariants {
 
     /** Returns copies only; this method never replaces or mutates server recipe instances. */
     public static List<RecipeHolder<ForgingRecipe>> create(List<RecipeHolder<ForgingRecipe>> recipes) {
-        return create(recipes, recipes);
+        List<RecipeHolder<ForgingRecipe>> dynamicRecipes = recipes.stream()
+                .filter(holder -> ForgeMaterialResolver.isDynamicPart(holder.value().getResultItem(null)))
+                .toList();
+        return create(dynamicRecipes, recipes);
     }
 
     /** Expands selected dynamic recipes while consulting the full recipe set for runtime hit-count lookups. */
     public static List<RecipeHolder<ForgingRecipe>> create(List<RecipeHolder<ForgingRecipe>> dynamicRecipes,
                                                             List<RecipeHolder<ForgingRecipe>> allRecipes) {
-        List<RecipeHolder<ForgingRecipe>> variants = new ArrayList<>();
+        List<RecipeHolder<ForgingRecipe>> builtInVariants = new ArrayList<>();
         List<SourceMaterial> sources = findAvailableSourceMaterials();
         for (RecipeHolder<ForgingRecipe> holder : dynamicRecipes) {
             ItemStack template = holder.value().getResultItem(null);
             if (!ForgeMaterialResolver.isDynamicPart(template)) continue;
             if (ForgeMaterialResolver.isDynamicReforge(template)) {
-                variants.addAll(reforgeVariants(holder, allRecipes));
+                builtInVariants.addAll(reforgeVariants(holder, allRecipes));
             } else {
-                variants.addAll(forgingVariants(holder, sources));
+                builtInVariants.addAll(forgingVariants(holder, sources));
             }
         }
-        return List.copyOf(variants);
+        RecipeFamilyContext context = new RecipeFamilyContext(dynamicRecipes, allRecipes);
+        Set<ResourceLocation> dynamicIds = new HashSet<>();
+        for (RecipeHolder<ForgingRecipe> dynamicRecipe : dynamicRecipes) dynamicIds.add(dynamicRecipe.id());
+        Set<ResourceLocation> synchronizedIds = new HashSet<>();
+        for (RecipeHolder<ForgingRecipe> recipe : allRecipes) synchronizedIds.add(recipe.id());
+        Map<ResourceLocation, RecipeHolder<ForgingRecipe>> variants = new LinkedHashMap<>();
+        for (RecipeHolder<ForgingRecipe> builtIn : builtInVariants) {
+            if (builtIn != null) variants.putIfAbsent(builtIn.id(), builtIn);
+        }
+        if (CompatibilityProviders.isFrozen()) {
+            for (CompatibilityProviders.RegisteredRecipeFamilyProvider registration :
+                    CompatibilityProviders.snapshot().recipeFamilyProviders()) {
+                final List<RecipeFamilyVariant> provided;
+                try {
+                    provided = registration.provider().createVariants(context);
+                } catch (RuntimeException exception) {
+                    CompatibilityDiagnostics.providerFailure("recipe family", registration.id(), null, null, exception);
+                    continue;
+                }
+                if (provided == null) {
+                    CompatibilityDiagnostics.invalidResourceDefinition(registration.id(),
+                            "recipe family provider returned null instead of a variant list");
+                    continue;
+                }
+                for (RecipeFamilyVariant familyVariant : provided) {
+                    if (familyVariant == null || !dynamicIds.contains(familyVariant.baseRecipeId())) {
+                        CompatibilityDiagnostics.invalidResourceDefinition(registration.id(),
+                                "variant refers to a recipe that is not in the synchronized dynamic recipe set");
+                        continue;
+                    }
+                    RecipeHolder<ForgingRecipe> variant = familyVariant.displayVariant();
+                    if (variant.value() == null) {
+                        CompatibilityDiagnostics.invalidResourceDefinition(registration.id(),
+                                "recipe family provider returned a variant without a recipe value");
+                        continue;
+                    }
+                    if (synchronizedIds.contains(variant.id())) {
+                        CompatibilityDiagnostics.invalidResourceDefinition(registration.id(),
+                                "variant ID collides with a synchronized recipe: " + variant.id());
+                        continue;
+                    }
+                    try {
+                        if (variant.value().getResultItem(null).isEmpty()) {
+                            CompatibilityDiagnostics.invalidResourceDefinition(registration.id(),
+                                    "recipe family provider returned a variant with an empty output");
+                            continue;
+                        }
+                    } catch (RuntimeException exception) {
+                        CompatibilityDiagnostics.providerFailure("recipe family", registration.id(), null, null,
+                                exception);
+                        continue;
+                    }
+                    if (variants.putIfAbsent(variant.id(), variant) != null) {
+                        CompatibilityDiagnostics.invalidResourceDefinition(registration.id(),
+                                "variant ID collides with another built-in or provider recipe: " + variant.id());
+                    }
+                }
+            }
+        }
+        return List.copyOf(variants.values());
     }
 
     private static List<RecipeHolder<ForgingRecipe>> forgingVariants(RecipeHolder<ForgingRecipe> holder,
@@ -60,7 +126,7 @@ public final class DynamicForgingRecipeVariants {
         if (!(template.getItem() instanceof IToolPart part)) return List.of();
         Map<HeatedMaterial, MaterialForgeVariant> variants = new LinkedHashMap<>();
         for (SourceMaterial source : sources) {
-            Item heated = TinkersOvergeared.heatedIngot(source.detectedMaterial());
+            Item heated = source.heatedItem();
             if (heated == null || !recipeAcceptsHeatedInput(holder.value(), heated)) continue;
             MaterialId material = ForgeMaterialResolver.resolveMaterial(source.sourceStack(), part);
             if (material == null) continue;
@@ -174,13 +240,13 @@ public final class DynamicForgingRecipeVariants {
         for (Item item : BuiltInRegistries.ITEM) {
             ItemStack stack = new ItemStack(item);
             MetalIngotDetector.Match match = MetalIngotDetector.find(stack);
-            // Viewer variants must represent a real Tinkers melt-fluid -> material-casting route.
-            // Name/tag fallbacks can find candidates such as sodium or plutonium without proving
-            // that Tinkers can turn them into a material, so keep those out of advertised recipes.
+            // Viewer variants require an exact material from Tinkers' casting route or an
+            // explicitly registered source provider. Name/tag-only fallbacks remain excluded.
+            Item heated = match == null ? null : TinkersOvergeared.heatedIngotForSource(stack, match.material());
             if (match == null || match.materialId() == null
-                    || TinkersOvergeared.heatedIngotForSource(stack, match.material()) == null) continue;
+                    || heated == null) continue;
             sources.putIfAbsent(BuiltInRegistries.ITEM.getKey(item),
-                    new SourceMaterial(stack, match.material()));
+                    new SourceMaterial(stack, match.material(), heated));
         }
         return sources.values().stream()
                 .sorted(Comparator.comparing(source -> BuiltInRegistries.ITEM.getKey(source.sourceStack().getItem()).toString()))
@@ -225,7 +291,7 @@ public final class DynamicForgingRecipeVariants {
         return value.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9/._-]+", "_");
     }
 
-    private record SourceMaterial(ItemStack sourceStack, String detectedMaterial) {}
+    private record SourceMaterial(ItemStack sourceStack, String detectedMaterial, Item heatedItem) {}
     private record HeatedMaterial(Item heatedItem, MaterialId material) {}
     private record MaterialForgeVariant(Item heatedItem, MaterialId material, ItemStack output) {}
     private record PartMaterial(Item item, MaterialId material) {}

@@ -3,6 +3,9 @@ package dev.etrnlnight1.tinkersovergeared.materials;
 import com.google.gson.Gson;
 import com.google.gson.JsonParseException;
 import com.google.gson.annotations.SerializedName;
+import dev.etrnlnight1.tinkersovergeared.api.CompatibilityProviders;
+import dev.etrnlnight1.tinkersovergeared.api.MaterialEvidence;
+import dev.etrnlnight1.tinkersovergeared.diagnostics.CompatibilityDiagnostics;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
@@ -25,6 +28,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -66,11 +70,17 @@ public final class MetalIngotDetector {
         ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
         List<String> ingot = new ArrayList<>();
         boolean explicitlyIncluded = RULES.includedIds().contains(itemId);
+        ProviderMaterial providerMaterial = RULES.excludedIds().contains(itemId)
+                ? ProviderMaterial.NONE : resolveProviderMaterial(stack, itemId);
         if (RULES.excludedIds().contains(itemId)) {
             ingot.add("Rejected: item ID is in exclude_ids.");
             if (explicitlyIncluded) ingot.add("exclude_ids takes precedence over include_ids for this item.");
             ingot.add("Detector result: rejected.");
+        } else if (providerMaterial.ambiguous()) {
+            ingot.add("Rejected: source providers returned conflicting material IDs; see logs/latest.log.");
+            ingot.add("Detector result: rejected.");
         } else if (!explicitlyIncluded && !stack.is(DATAPACK_COMPAT_INGOTS)
+                && providerMaterial.material() == null
                 && matchesExcludedWord(itemId.getPath())) {
             ingot.add("Rejected: item path contains an excluded form word.");
             ingot.add("Detector result: rejected.");
@@ -81,13 +91,22 @@ public final class MetalIngotDetector {
                     "Matching ingot tags: " + tags.stream().map(tag -> tag.location().toString()).toList());
             if (explicitlyIncluded) ingot.add("Exact item ID matched include_ids.");
             if (datapackRouteOptIn) ingot.add("Datapack opt-in matched tinkers_overgeared:casting_heat_ingots.");
+            if (providerMaterial.material() != null) ingot.add("Source provider " + providerMaterial.providerId()
+                    + " supplied material " + providerMaterial.material() + " using evidence "
+                    + providerMaterial.evidence() + ".");
 
             MeltingRecipeLookup.MeltingFluid melting = MeltingRecipeLookup.findFluid(stack.getItem());
-            Match routeMatch = findByMeltingRoute(stack, tags, explicitlyIncluded || datapackRouteOptIn);
+            Match routeMatch = findByMeltingRoute(stack, tags,
+                    explicitlyIncluded || datapackRouteOptIn || providerMaterial.material() != null);
             if (routeMatch != null) {
-                ingot.add("Accepted by Tinkers melting/casting route as material "
-                        + routeMatch.materialId() + (routeMatch.evidenceTag() == null ? "" :
-                        "; matching tag " + routeMatch.evidenceTag()) + ".");
+                if (providerMaterial.material() != null && !providerMaterial.material().equals(routeMatch.materialId())) {
+                    ingot.add("Rejected: source provider material " + providerMaterial.material()
+                            + " conflicts with Tinkers route material " + routeMatch.materialId() + ".");
+                } else {
+                    ingot.add("Accepted by Tinkers melting/casting route as material "
+                            + routeMatch.materialId() + (routeMatch.evidenceTag() == null ? "" :
+                            "; matching tag " + routeMatch.evidenceTag()) + ".");
+                }
             } else if (melting.isEmpty()) {
                 ingot.add("No Tinkers melting route is registered.");
             } else if (melting.result().isEmpty() || melting.result().get().isEmpty()) {
@@ -141,12 +160,14 @@ public final class MetalIngotDetector {
         }
 
         List<String> part = new ArrayList<>();
-        if (stack.getItem() instanceof IToolPart toolPart) {
-            PartMatch partMatch = findMetalPart(stack);
-            if (partMatch != null) {
-                part.add("Accepted Tinkers part material " + partMatch.materialId() + "; casting route verified."
-                        + (partMatch.evidenceTag() == null ? "" : " Material tag: " + partMatch.evidenceTag()) + ".");
-            } else {
+        PartMatch partMatch = findMetalPart(stack);
+        if (partMatch != null) {
+            part.add(partMatch.hasTinkersCastRoute()
+                    ? "Accepted Tinkers part material " + partMatch.materialId() + "; casting route verified."
+                    + (partMatch.evidenceTag() == null ? "" : " Material tag: " + partMatch.evidenceTag())
+                    : "Accepted part material " + partMatch.materialId() + " through adapter "
+                    + partMatch.evidenceTag() + ".");
+        } else if (stack.getItem() instanceof IToolPart toolPart) {
                 MaterialVariantId variant = IMaterialItem.getMaterialFromStack(stack);
                 if (variant == null || variant.getId().equals(MaterialId.UNKNOWN)) {
                     part.add("Rejected as metal part: stack has no known Tinkers material.");
@@ -162,9 +183,8 @@ public final class MetalIngotDetector {
                 } else {
                     part.add("Rejected as metal part: no active Tinkers material casting-fluid route.");
                 }
-            }
         } else {
-            part.add("Not a Tinkers IToolPart item.");
+            part.add("Not recognized as a Tinkers part or registered material-part adapter item.");
         }
         return new Inspection(itemId, List.copyOf(ingot), List.copyOf(part));
     }
@@ -198,18 +218,30 @@ public final class MetalIngotDetector {
         ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
         if (RULES.excludedIds().contains(itemId)) return null;
         boolean explicitItem = RULES.includedIds().contains(itemId);
-        if (!explicitItem && !stack.is(DATAPACK_COMPAT_INGOTS)
-                && matchesExcludedWord(itemId.getPath())) return null;
-
         List<TagKey<Item>> matchingTags = matchingIngotTags(stack);
+        ProviderMaterial provider = resolveProviderMaterial(stack, itemId);
+        if (provider.ambiguous()) return null;
 
         // Tinkers' live melting route is authoritative when it resolves to a known metal/alloy.
         // It can identify valid Tinkers inputs even when another mod omitted an ingot tag.
         // The compatibility-owned casting tag is an explicit datapack opt-in for unusual item
         // IDs. It still needs a real Tinkers melting-fluid -> material-casting route.
         Match recipeMatch = findByMeltingRoute(stack, matchingTags,
-                explicitItem || stack.is(DATAPACK_COMPAT_INGOTS));
-        if (recipeMatch != null) return recipeMatch;
+                explicitItem || stack.is(DATAPACK_COMPAT_INGOTS) || provider.material() != null);
+        if (recipeMatch != null) {
+            if (provider.material() != null && !provider.material().equals(recipeMatch.materialId())) {
+                logSourceConflict(itemId, provider.providerId(), provider.material(), recipeMatch.materialId());
+                return null;
+            }
+            return recipeMatch;
+        }
+        if (provider.material() != null) {
+            return new Match(MaterialGroup.MODDED_OR_EXTRA, provider.material().getPath(), provider.material(),
+                    provider.evidence(), true);
+        }
+
+        if (!explicitItem && !stack.is(DATAPACK_COMPAT_INGOTS)
+                && matchesExcludedWord(itemId.getPath())) return null;
 
         // Keep the conservative name/tag fallback for items without a resolvable Tinkers route.
         if (matchingTags.isEmpty() && !explicitItem) return null;
@@ -242,27 +274,118 @@ public final class MetalIngotDetector {
      * A registered material casting-fluid route is also required.
      */
     public static PartMatch findMetalPart(ItemStack stack) {
-        if (stack == null || stack.isEmpty() || !(stack.getItem() instanceof IToolPart part)) return null;
+        if (stack == null || stack.isEmpty()) return null;
+        if (!(stack.getItem() instanceof IToolPart part)) return findAdaptedMetalPart(stack);
         MaterialVariantId variant = IMaterialItem.getMaterialFromStack(stack);
-        if (variant == null || variant.getId().equals(MaterialId.UNKNOWN)) return null;
+        if (variant == null || variant.getId().equals(MaterialId.UNKNOWN)) return findAdaptedMetalPart(stack);
         MaterialId material = variant.getId();
         if (RULES.excludedMaterialIds().contains(material)) return null;
         if (!part.canUseMaterial(material)
-                || MaterialRegistry.getInstance().getMaterialStats(material, part.getStatType()).isEmpty()) return null;
+                || MaterialRegistry.getInstance().getMaterialStats(material, part.getStatType()).isEmpty()) {
+            return findAdaptedMetalPart(stack);
+        }
 
         boolean taggedMetal = MaterialRegistry.getInstance().isInTag(material, TinkerTags.Materials.COMPATABILITY_METALS)
                 || MaterialRegistry.getInstance().isInTag(material, TinkerTags.Materials.COMPATABILITY_ALLOYS);
         Match configured = matchMaterial(material.getPath());
-        if (!taggedMetal && configured == null) return null;
+        if (!taggedMetal && configured == null) return findAdaptedMetalPart(stack);
 
         boolean hasCastRoute = !MaterialCastingLookup.getCastingFluids(variant).isEmpty();
-        if (!hasCastRoute) return null;
+        if (!hasCastRoute) return findAdaptedMetalPart(stack);
         MaterialGroup group = configured == null ? MaterialGroup.MODDED_OR_EXTRA : configured.group();
         ResourceLocation evidence = MaterialRegistry.getInstance().isInTag(material, TinkerTags.Materials.COMPATABILITY_METALS)
                 ? TinkerTags.Materials.COMPATABILITY_METALS.location()
                 : taggedMetal ? TinkerTags.Materials.COMPATABILITY_ALLOYS.location() : null;
-        return new PartMatch(material, group, evidence, taggedMetal, true);
+        PartMatch builtin = new PartMatch(material, group, evidence, taggedMetal, true);
+        PartMatch adapted = findAdaptedMetalPart(stack);
+        if (adapted != null && !adapted.materialId().equals(material)) {
+            logPartConflict(BuiltInRegistries.ITEM.getKey(stack.getItem()), material, adapted.materialId());
+            return null;
+        }
+        return builtin;
     }
+
+    private static ProviderMaterial resolveProviderMaterial(ItemStack stack, ResourceLocation itemId) {
+        Map<MaterialId, ProviderMaterial> matches = new LinkedHashMap<>();
+        for (CompatibilityProviders.RegisteredSourceMaterialProvider registration
+                : CompatibilityProviders.snapshot().sourceProviders()) {
+            try {
+                java.util.Optional<MaterialEvidence> result = registration.provider().resolve(stack.copy());
+                if (result == null) throw new IllegalStateException("Provider returned a null Optional");
+                if (result.isEmpty()) continue;
+                MaterialEvidence evidence = result.get();
+                if (RULES.excludedMaterialIds().contains(evidence.material())) {
+                    CompatibilityDiagnostics.candidateRejected(registration.id(), itemId,
+                            evidence.material().getId(), "material is explicitly excluded");
+                    continue;
+                }
+                matches.putIfAbsent(evidence.material(),
+                        new ProviderMaterial(evidence.material(), registration.id(), evidence.evidence(), false));
+            } catch (RuntimeException exception) {
+                CompatibilityDiagnostics.providerFailure("source material", registration.id(), itemId, null, exception);
+            }
+        }
+        if (matches.size() > 1) {
+            String answers = matches.values().stream()
+                    .map(match -> match.providerId() + "=" + match.material())
+                    .sorted().toList().toString();
+            CompatibilityDiagnostics.ambiguousMaterialResolution(itemId, answers);
+            return ProviderMaterial.AMBIGUOUS;
+        }
+        return matches.values().stream().findFirst().orElse(new ProviderMaterial(null, null, null, false));
+    }
+
+    private static PartMatch findAdaptedMetalPart(ItemStack stack) {
+        ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        List<AdaptedPart> matches = new ArrayList<>();
+        for (CompatibilityProviders.RegisteredPartMaterialAdapter registration
+                : CompatibilityProviders.snapshot().partAdapters()) {
+            try {
+                java.util.Optional<MaterialId> material = registration.adapter().getMaterial(stack.copy());
+                if (material == null) throw new IllegalStateException("Adapter returned a null Optional");
+                if (material.isEmpty()) continue;
+                MaterialId id = material.get();
+                if (RULES.excludedMaterialIds().contains(id)) {
+                    CompatibilityDiagnostics.candidateRejected(registration.id(), itemId, id.getId(),
+                            "material is explicitly excluded");
+                    continue;
+                }
+                if (!registration.adapter().supports(stack.copy(), id)) continue;
+                matches.add(new AdaptedPart(id, registration.id()));
+            } catch (RuntimeException exception) {
+                CompatibilityDiagnostics.providerFailure("part material", registration.id(), itemId, null, exception);
+            }
+        }
+        if (matches.size() > 1) {
+            String answers = matches.stream()
+                    .map(match -> match.providerId() + "=" + match.material())
+                    .sorted().toList().toString();
+            CompatibilityDiagnostics.ambiguousMaterialResolution(itemId, "part adapters " + answers);
+            return null;
+        }
+        if (matches.isEmpty()) return null;
+        AdaptedPart match = matches.get(0);
+        return new PartMatch(match.material(), MaterialGroup.MODDED_OR_EXTRA, match.providerId(), true, false);
+    }
+
+    private static void logSourceConflict(ResourceLocation itemId, ResourceLocation providerId,
+                                          MaterialId providerMaterial, MaterialId routeMaterial) {
+        CompatibilityDiagnostics.ambiguousMaterialResolution(itemId,
+                providerId + "=" + providerMaterial + ", Tinkers route=" + routeMaterial);
+    }
+
+    private static void logPartConflict(ResourceLocation itemId, MaterialId builtin, MaterialId adapted) {
+        CompatibilityDiagnostics.ambiguousMaterialResolution(itemId,
+                "built-in Tinkers material=" + builtin + ", part adapter=" + adapted);
+    }
+
+    private record ProviderMaterial(MaterialId material, ResourceLocation providerId,
+                                    ResourceLocation evidence, boolean ambiguous) {
+        private static final ProviderMaterial NONE = new ProviderMaterial(null, null, null, false);
+        private static final ProviderMaterial AMBIGUOUS = new ProviderMaterial(null, null, null, true);
+    }
+
+    private record AdaptedPart(MaterialId material, ResourceLocation providerId) {}
 
     private static Match findByMeltingRoute(ItemStack stack, List<TagKey<Item>> matchingTags,
                                             boolean explicitMaterialRouteAllowed) {

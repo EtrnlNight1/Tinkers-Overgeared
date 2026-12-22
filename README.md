@@ -6,9 +6,9 @@ Cast eligible Tinkers ingots on a heated casting table, forge native Tinkers par
 
 **Minecraft:** 1.21.1  
 **Mod loader:** NeoForge 21.1.268  
-**Current mod version:** 1.0.0
+**Current mod version:** 1.1.0
 
-**Status:** First stable release
+**Status:** Improved JEI compatibility release
 
 ## What it adds
 
@@ -46,7 +46,7 @@ Each forging pattern uses Overgeared's anvil minigame and quality rules. Bluepri
 
 Cast a metal part from a Tinkers smeltery or foundry over a heat source to make it hot. The hot part can then be worked at an Overgeared anvil using a compatible blueprint and the normal forging minigame. Its Tinkers item and material are preserved, and Overgeared applies the resulting quality, polishing, and quenching state. Without a blueprint, the normal no-blueprint quality cap applies. Parts that already have Overgeared quality cannot be reforged again.
 
-EMI lists one generic forging recipe per part and displays the iron fallback part as its representative output. The actual forged part uses the material resolved from the heated ingots.
+JEI and EMI show material-specific outputs for dynamic heated-ingot forging and concrete Tinkers part/material variants for cast-part reforging. Blueprint families and hit counts follow the registered recipe data. When both viewers are installed, Overgeared's recipe data uses the JEI integration; EMI's inventory overlay remains active if EMI itself is installed. Disable EMI to use the standalone JEI overlay.
 
 Copper and steel Tinkers hammer heads can also be forged into matching Overgeared smithing hammers. The recipes preserve the part's Tinkers material and Overgeared quality.
 
@@ -59,6 +59,7 @@ When a tool is assembled at a Tinker Station:
 - An unpolished part lowers the result by one tier.
 - The assembled tool receives a synced quality tier that appears in its tooltip.
 - Quality multipliers affect tool durability and mining speed.
+- A tooltip records each part's quality or no-quality state, the average before penalty, whether the unpolished penalty applied, and the final tier.
 
 Existing tools are not recalculated when modified.
 
@@ -88,7 +89,7 @@ This project license does not grant rights to Minecraft or third-party mods, ass
 
 1. Install NeoForge for Minecraft 1.21.1.
 2. Install Neo Tinkers, Neo Mantle, and Overgeared.
-3. Copy `tinkers-overgeared-1.21.1-1.0.0.jar` into your profile's `mods` folder.
+3. Copy `tinkers-overgeared-1.21.1-1.1.0.jar` into your profile's `mods` folder.
 4. Start the game or server.
 
 The mod registers the `axe`, `sword`, `hammer`, `handle`, `binding`, `bow`, and `armor` blueprint types through Overgeared's datapack reload system. No manual `availableToolTypes` config edit is needed.
@@ -115,6 +116,7 @@ The compiled mod jar is written to `build/libs/`.
 
 ## Technical documentation
 
+- [Version 1.1.0 notes](versions/1.1.0.md) — improved JEI/EMI recipe viewer integration and tool quality breakdown
 - [Metal ingot detection](docs/metal-ingot-detection.md) — material rules, casting eligibility, and cooling behavior
 - [Heat texture engine](docs/heat-texture-engine.md) — pixel mapping and build-time texture generation
 - [Version 1.0.0 notes](versions/1.0.0.md) — first stable release and complete manufacturing paths

@@ -2,10 +2,9 @@ package dev.etrnlnight1.tinkersovergeared.mixin;
 
 import dev.etrnlnight1.tinkersovergeared.MappedPartRecipe;
 import dev.etrnlnight1.tinkersovergeared.TinkersOvergeared;
-import net.minecraft.nbt.CompoundTag;
+import dev.etrnlnight1.tinkersovergeared.ToolQualityBreakdown;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -42,34 +41,21 @@ abstract class TinkerStationQualityMixin {
 
         ItemStack stack = original.copy();
         boolean hasCreators = TinkersOvergeared.setAssembledCreators(stack, inventoryWrapper, partCount);
-        int sum = 0;
-        boolean hasQuality = false;
-        for (int i = 0; i < Math.min(partCount, inventoryWrapper.getInputCount()); i++) {
-            ItemStack part = inventoryWrapper.getInput(i);
-            if (part.isEmpty()) continue;
-            String quality = MappedPartRecipe.getQuality(part);
-            if (quality != null) {
-                hasQuality = true;
-                sum += MappedPartRecipe.qualityValue(quality);
-            }
-        }
-        if (!hasQuality) {
+        ToolQualityBreakdown breakdown = ToolQualityBreakdown.from(inventoryWrapper, partCount);
+        if (!breakdown.hasAnyQuality()) {
             if (hasCreators) {
                 result = LazyToolStack.from(stack);
                 cir.setReturnValue(stack);
             }
             return;
         }
-        sum = MappedPartRecipe.applyUnpolishedPenalty(sum, inventoryWrapper, partCount);
 
-        CustomData current = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
-        CompoundTag tag = current == null ? new CompoundTag() : current.copyTag();
-        if (tag.contains("tinkers_overgeared_quality_sum")) return;
-        tag.putInt("tinkers_overgeared_quality_sum", sum);
-        tag.putInt("tinkers_overgeared_quality_parts", partCount);
-        stack.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA, CustomData.of(tag));
-        int qualityTier = Math.max(0, Math.min(4, Math.round((float) sum / partCount)));
-        stack.set(TinkersOvergeared.ASSEMBLED_QUALITY, qualityTier);
+        // MappedPartRecipe has already applied the shared snapshot and final stats.
+        // Use the synced breakdown component as the idempotence marker; legacy custom
+        // data alone must not prevent a new output from gaining its explanation.
+        if (stack.has(TinkersOvergeared.TOOL_QUALITY_BREAKDOWN)) return;
+        breakdown.applyTo(stack);
+        int qualityTier = breakdown.finalTier();
         MappedPartRecipe.applyOvergearedQuality(stack, qualityTier);
 
         result = LazyToolStack.from(stack);

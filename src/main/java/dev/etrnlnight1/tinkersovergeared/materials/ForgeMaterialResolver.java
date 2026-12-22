@@ -60,6 +60,11 @@ public final class ForgeMaterialResolver {
 
     /** Removes the runtime-only marker from the static fallback shown in recipe viewers such as EMI. */
     public static ItemStack resolveEmiPreview(ItemStack result) {
+        return clearDynamicMarkers(result);
+    }
+
+    /** Returns a copy of a dynamic result without the private recipe-expansion markers. */
+    public static ItemStack clearDynamicMarkers(ItemStack result) {
         if (!isDynamicPart(result)) return result;
         ItemStack preview = result.copy();
         CustomData.update(DataComponents.CUSTOM_DATA, preview,

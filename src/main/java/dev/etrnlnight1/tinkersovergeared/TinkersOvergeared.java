@@ -51,6 +51,9 @@ public final class TinkersOvergeared {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> ASSEMBLED_QUALITY =
             COMPONENTS.registerComponentType("assembled_quality", b -> b.persistent(Codec.INT)
                     .networkSynchronized(ByteBufCodecs.INT));
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<ToolQualityBreakdown>> TOOL_QUALITY_BREAKDOWN =
+            COMPONENTS.registerComponentType("tool_quality_breakdown", b -> b.persistent(ToolQualityBreakdown.CODEC)
+                    .networkSynchronized(ByteBufCodecs.fromCodec(ToolQualityBreakdown.CODEC)));
 
     private static final DeferredRegister<RecipeSerializer<?>> SERIALIZERS =
             DeferredRegister.create(Registries.RECIPE_SERIALIZER, MOD_ID);
@@ -143,6 +146,44 @@ public final class TinkersOvergeared {
             };
             event.getToolTip().add(Math.min(1, event.getToolTip().size()),
                     Component.translatable("tooltip.overgeared." + qualityKey).withStyle(color));
+        }
+        ToolQualityBreakdown breakdown = event.getItemStack().get(TOOL_QUALITY_BREAKDOWN);
+        if (breakdown != null && breakdown.hasAnyQuality()) {
+            event.getToolTip().add(Component.translatable("tooltip.tinkers_overgeared.quality_breakdown").withStyle(ChatFormatting.GRAY));
+            for (int i = 0; i < breakdown.parts().size(); i++) {
+                ToolQualityBreakdown.Part part = breakdown.parts().get(i);
+                String partQuality = part.hasQuality()
+                        ? Component.translatable("tooltip.overgeared." + switch (part.quality()) {
+                            case 0 -> "poor"; case 1 -> "well"; case 2 -> "expert"; case 3 -> "perfect"; default -> "master";
+                        }).getString()
+                        : Component.translatable("tooltip.tinkers_overgeared.no_quality").getString();
+                String polish = part.isUnpolished()
+                        ? Component.translatable("tooltip.tinkers_overgeared.unpolished").getString()
+                        : part.isPolished() ? Component.translatable("tooltip.tinkers_overgeared.polished").getString() : "";
+                String partName = partDisplayName(part.itemId());
+                event.getToolTip().add(Component.translatable("tooltip.tinkers_overgeared.quality_part",
+                        i + 1, partName, part.materialId().isBlank() ? "?" : part.materialId(), partQuality, polish)
+                        .withStyle(ChatFormatting.DARK_GRAY));
+            }
+            event.getToolTip().add(Component.translatable("tooltip.tinkers_overgeared.quality_average",
+                    String.format(java.util.Locale.ROOT, "%.2f", breakdown.average())).withStyle(ChatFormatting.GRAY));
+            if (breakdown.unpolishedPenalty()) {
+                event.getToolTip().add(Component.translatable("tooltip.tinkers_overgeared.quality_penalty").withStyle(ChatFormatting.RED));
+            }
+            String finalQuality = breakdown.finalTier() < 0 ? "?" : Component.translatable("tooltip.overgeared." + switch (breakdown.finalTier()) {
+                case 0 -> "poor"; case 1 -> "well"; case 2 -> "expert"; case 3 -> "perfect"; default -> "master";
+            }).getString();
+            event.getToolTip().add(Component.translatable("tooltip.tinkers_overgeared.quality_final", finalQuality)
+                    .withStyle(ChatFormatting.GRAY));
+        }
+    }
+
+    private static String partDisplayName(String itemId) {
+        try {
+            Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(itemId));
+            return item == net.minecraft.world.item.Items.AIR ? itemId : new ItemStack(item).getHoverName().getString();
+        } catch (RuntimeException ignored) {
+            return itemId.isBlank() ? "?" : itemId;
         }
     }
 

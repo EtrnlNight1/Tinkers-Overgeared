@@ -1,9 +1,8 @@
 package dev.etrnlnight1.tinkersovergeared;
 
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.Level;
@@ -62,25 +61,13 @@ public record MappedPartRecipe(ToolBuildingRecipe building, Ingredient input, IT
         var result=building.getValidatedResult(view,access);
         if(!result.isSuccess()) return result;
         ItemStack stack=result.getResult().getStack();
-        int sum=0;
-        int qualityCount=0;
         int partCount = building.getToolParts().size();
-        for(int i=0;i<partCount && i<station.getInputCount();i++) {
-            String q=getQuality(station.getInput(i));
-            if(q!=null) {
-                qualityCount++;
-                sum+=qualityValue(q);
-            }
-        }
-        if(qualityCount==0) return result;
-        sum = applyUnpolishedPenalty(sum, station, partCount);
-        CustomData current = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
-        CompoundTag tag = current == null ? new CompoundTag() : current.copyTag();
-        tag.putInt("tinkers_overgeared_quality_sum",sum);
-        tag.putInt("tinkers_overgeared_quality_parts",partCount);
-        stack.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA,CustomData.of(tag));
-        int qualityTier = Math.max(0,Math.min(4,Math.round((float)sum / partCount)));
-        stack.set(TinkersOvergeared.ASSEMBLED_QUALITY, qualityTier);
+        // Use the same virtual inputs the builder used, so the breakdown records the
+        // resolved material for a dynamically mapped external part.
+        ToolQualityBreakdown breakdown = ToolQualityBreakdown.from(station, view, partCount);
+        if (!breakdown.hasAnyQuality()) return result;
+        breakdown.applyTo(stack);
+        int qualityTier = breakdown.finalTier();
         TinkersOvergeared.setAssembledCreators(stack, station, partCount);
         applyOvergearedQuality(stack, qualityTier);
         return RecipeResult.success(LazyToolStack.from(stack));

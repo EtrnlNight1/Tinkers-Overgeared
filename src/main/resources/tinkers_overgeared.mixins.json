@@ -1,6 +1,7 @@
 {
   "required": true,
   "minVersion": "0.8",
+  "plugin": "dev.etrnlnight1.tinkersovergeared.mixin.TinkersOvergearedMixinPlugin",
   "package": "dev.etrnlnight1.tinkersovergeared.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
@@ -16,6 +17,8 @@
     "OvergearedSteelIngotMixin"
   ],
   "client": [
+    "DynamicForgingEmiPluginMixin",
+    "DynamicForgingJeiPluginMixin",
     "CreativeHammerMinigameMixin",
     "HeatedMaterialModelMixin",
     "HeatedMaterialSpriteMixin"

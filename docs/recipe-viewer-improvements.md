@@ -1,0 +1,29 @@
+# 1.1.0 recipe viewer entries
+
+## Implementation
+
+Dynamic recipe variants are built by `DynamicForgingRecipeVariants` from the active Overgeared forging recipes and current item/material registries. The factory returns viewer-only `ForgingRecipe` copies with stable, distinct IDs. It does not replace or mutate the recipe manager's server recipes.
+
+For material forging, the factory enumerates items accepted by `MetalIngotDetector`, resolves them through `ForgeMaterialResolver` for the placeholder Tinkers part, verifies that the corresponding generated heated ingot satisfies every heated ingredient in that recipe, then writes the resolved material onto the existing part item stack. It removes both private dynamic recipe markers from every generated preview output after assigning material, so neither viewer exposes compatibility-only custom data. Materials with no registered heated ingot or no usable Tinkers part stats are omitted.
+
+For dynamic reforge, the factory enumerates registered `IToolPart` items crossed with all registered Tinkers materials, first checking `part.canUseMaterial`. It filters each remaining combination directly through `MetalIngotDetector.findMetalPart`, matching runtime validation of the part's own material, part stats, compatibility evidence, and Tinkers casting route; this path does not depend on a heated-ingot item being registered for that material. Blueprint variants are limited to the dynamic recipe's declared blueprint types and the part's membership in the existing `tinkers_overgeared:reforge_blueprints/<type>` tag. Each accepted blueprint type and the no-blueprint path get their own viewer entry. Hit counts are derived per item and blueprint option using the same maximum/fallback rule as `ForgeMaterialResolver.reforgeHammeringRequired`.
+
+The EMI adapter removes the original dynamic placeholder IDs and registers `ForgingEmiRecipe` instances around those generated copies. The JEI adapter replaces the dynamic values in Overgeared's first forging `addRecipes` call, while keeping the other recipes in the list. When both viewers are installed, JEI is preferred: the JEI adapter redirects Overgeared's `EMI_LOADED` guard to false for its JEI registration callbacks so JEI categories, recipes, transfer handling, and catalysts register normally; the EMI plugin's registration is cancelled so it cannot show duplicate placeholder entries. A Mixin config plugin checks optional viewer presence before applying either viewer mixin, so common and server code do not need EMI or JEI classes at runtime.
+
+## Build setup
+
+EMI 1.1.24+1.21.1 and JEI 19.20.0.242 APIs are compile-only dependencies. They are not bundled or declared as required mod dependencies. Both viewer adapters use the same recipe variant factory.
+
+## Verification and limits
+
+- `gradlew compileJava` passes with the pinned Overgeared 1.7.5 jar and the EMI/JEI API compile dependencies.
+- Source inspection confirmed the pinned JEI plugin sends the forging list in the first `IRecipeRegistration.addRecipes` call after filtering by anvil tier. The mixin targets that exact call and retains the non-dynamic values.
+- Source inspection confirmed EMI 1.1.24 supports removing recipe IDs and adding recipe objects; the adapter removes only IDs of recipes carrying this mod's dynamic markers.
+- With both viewers installed, Overgeared's JEI recipe registration is preferred and its EMI recipe plugin is skipped. This controls recipe data registration only: EMI still owns the inventory overlay when both mods are installed. The user's latest log confirms the Overgeared JEI plugin registered and EMI's JEMI bridge loaded; pressing `E` shows the EMI inventory overlay and is not a reliable test of the Overgeared JEI page. To use the standalone JEI overlay, test with EMI disabled or use JEI's own controls if available.
+- User confirmed they want JEI's overlay. For the local CurseForge test profile, the EMI jar has been moved from `mods` to `disabled-mods` (preserved, not deleted), leaving JEI enabled for the next launch. This changes only the local test profile; the compatibility jar still supports EMI-only installs.
+- Initial user in-game feedback with both viewers installed: EMI worked, while JEI's view was preferred because it showed the right liquid/product plus alternate inputs and sand/gold cast types. The user also found that casted-part reforging worked in the anvil but had no viewer entries. The compatibility now prefers JEI recipe registration when both viewers are present and expands reforge variants across the active Tinkers material registry; the missing casted-part entries need follow-up confirmation.
+- The first failing follow-up used a stale CurseForge profile jar: its SHA-256 differed from the rebuilt jar. The current build has now been copied to the profile and hash-verified; the earlier failure does not validate the updated mixin behavior.
+- The first launch with the updated jar failed because `TinkersOvergearedMixinPlugin.shouldApplyMixin` called `ModList.get()` before NeoForge initialized it. The plugin now checks for the optional API class as a classpath resource instead. `gradlew.bat build --rerun-tasks` passes, and the corrected jar is installed in the profile with a matching SHA-256; a fresh launch is still required to validate startup.
+- The in-game viewer results, optional-mod startup with neither/both viewers, resource-pack/datapack reload behavior, and blueprint/hit presentation still need client checks. Build success validates class linkage against the APIs, not the rendered UI.
+- The factory can only display material routes already supported by this mod's configured heated-ingot item registrations and the active Tinkers material registry. It does not add recipes, tags, materials, or heated items.
+- Dynamic outputs display the concrete part item and Tinkers material. Forging quality remains variable and is not predicted by the viewer copy.

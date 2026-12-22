@@ -4,5 +4,13 @@
   "tooltype.overgeared.handle": "Tool Handle",
   "tooltype.overgeared.binding": "Tool Binding",
   "tooltype.overgeared.bow": "Bow Part",
-  "tooltype.overgeared.armor": "Armor Part"
+  "tooltype.overgeared.armor": "Armor Part",
+  "tooltip.tinkers_overgeared.quality_breakdown": "Part quality breakdown:",
+  "tooltip.tinkers_overgeared.no_quality": "None",
+  "tooltip.tinkers_overgeared.polished": "polished",
+  "tooltip.tinkers_overgeared.unpolished": "unpolished",
+  "tooltip.tinkers_overgeared.quality_part": "  Part %1$s: %2$s (%3$s) — %4$s %5$s",
+  "tooltip.tinkers_overgeared.quality_average": "  Average before penalty: %1$s",
+  "tooltip.tinkers_overgeared.quality_penalty": "  Unpolished penalty: -1 tier",
+  "tooltip.tinkers_overgeared.quality_final": "  Final quality tier: %1$s"
 }

@@ -51,6 +51,118 @@ public final class MetalIngotDetector {
     public record PartMatch(MaterialId materialId, MaterialGroup group, ResourceLocation evidenceTag,
                             boolean explicitMaterialTag, boolean hasTinkersCastRoute) {}
 
+    /** Human-readable, single-stack diagnostic output. This method does not alter detector decisions. */
+    public record Inspection(ResourceLocation itemId, List<String> ingotDetails, List<String> partDetails) {}
+
+    /** Explains current ingot and Tinkers-part decisions for one stack without scanning inventory contents. */
+    public static Inspection inspect(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) {
+            return new Inspection(null, List.of("No item is held."), List.of());
+        }
+
+        ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        List<String> ingot = new ArrayList<>();
+        boolean explicitlyIncluded = RULES.includedIds().contains(itemId);
+        if (RULES.excludedIds().contains(itemId)) {
+            ingot.add("Rejected: item ID is in exclude_ids.");
+            if (explicitlyIncluded) ingot.add("exclude_ids takes precedence over include_ids for this item.");
+            ingot.add("Detector result: rejected.");
+        } else if (!explicitlyIncluded && matchesExcludedWord(itemId.getPath())) {
+            ingot.add("Rejected: item path contains an excluded form word.");
+            ingot.add("Detector result: rejected.");
+        } else {
+            List<TagKey<Item>> tags = matchingIngotTags(stack);
+            ingot.add(tags.isEmpty() ? "No configured ingot tag matched." :
+                    "Matching ingot tags: " + tags.stream().map(tag -> tag.location().toString()).toList());
+            if (explicitlyIncluded) ingot.add("Exact item ID matched include_ids.");
+
+            MeltingRecipeLookup.MeltingFluid melting = MeltingRecipeLookup.findFluid(stack.getItem());
+            Match routeMatch = findByMeltingRoute(stack, tags, explicitlyIncluded);
+            if (routeMatch != null) {
+                ingot.add("Accepted by Tinkers melting/casting route as material "
+                        + routeMatch.materialId() + (routeMatch.evidenceTag() == null ? "" :
+                        "; matching tag " + routeMatch.evidenceTag()) + ".");
+            } else if (melting.isEmpty()) {
+                ingot.add("No Tinkers melting route is registered.");
+            } else if (melting.result().isEmpty() || melting.result().get().isEmpty()) {
+                ingot.add("Tinkers melting route has no usable fluid output.");
+            } else {
+                MaterialFluidRecipe route = MaterialCastingLookup.getCastingFluid(melting.result().get().getFluid());
+                if (route == MaterialFluidRecipe.EMPTY || route.getOutput().isUnknown()) {
+                    ingot.add("Melting fluid has no known Tinkers material-casting route.");
+                } else if (RULES.excludedMaterialIds().contains(route.getOutput().getId())) {
+                    ingot.add("Tinkers route resolves to excluded material " + route.getOutput().getId() + ".");
+                } else {
+                    ingot.add("Tinkers route resolves to " + route.getOutput().getId()
+                            + ", but that material is not tagged/configured as a metal or alloy.");
+                }
+            }
+
+            Match fallback = matchMaterial(itemId.getPath());
+            if (fallback != null && (!tags.isEmpty() || explicitlyIncluded)) {
+                ingot.add("Accepted by configured item-name material match: " + fallback.material() + ".");
+            }
+            if (!tags.isEmpty()) {
+                for (TagKey<Item> tag : tags) {
+                    String path = tag.location().getPath();
+                    if (!path.startsWith("ingots/")) continue;
+                    String material = path.substring("ingots/".length());
+                    Match tagMatch = matchMaterial(material);
+                    if (tagMatch != null) {
+                        if (matchesExcludedWord(material)) {
+                            ingot.add("Configured material-specific tag match " + tag.location()
+                                    + " was suppressed by an excluded form word.");
+                        } else {
+                            ingot.add("Accepted by configured material-specific tag match: "
+                                    + tag.location() + " -> " + tagMatch.material() + ".");
+                        }
+                    }
+                }
+            }
+
+            Match accepted = find(stack);
+            if (accepted != null && accepted.explicitItem() && "explicit".equals(accepted.material())
+                    && accepted.materialId() == null) {
+                ingot.add("Detector result: item explicitly opted in, but no material was resolved; "
+                        + "it is unusable for dynamic forging until a material mapping is added.");
+            } else if (accepted != null) {
+                ingot.add("Detector result: accepted as " + accepted.material()
+                        + (accepted.materialId() == null ? " (material namespace unresolved by ingot detector)" :
+                        " (" + accepted.materialId() + ")") + ".");
+            } else {
+                ingot.add("Detector result: rejected; no eligible metal material matched.");
+            }
+        }
+
+        List<String> part = new ArrayList<>();
+        if (stack.getItem() instanceof IToolPart toolPart) {
+            PartMatch partMatch = findMetalPart(stack);
+            if (partMatch != null) {
+                part.add("Accepted Tinkers part material " + partMatch.materialId() + "; casting route verified."
+                        + (partMatch.evidenceTag() == null ? "" : " Material tag: " + partMatch.evidenceTag()) + ".");
+            } else {
+                MaterialVariantId variant = IMaterialItem.getMaterialFromStack(stack);
+                if (variant == null || variant.getId().equals(MaterialId.UNKNOWN)) {
+                    part.add("Rejected as metal part: stack has no known Tinkers material.");
+                } else if (RULES.excludedMaterialIds().contains(variant.getId())) {
+                    part.add("Rejected as metal part: material " + variant.getId() + " is explicitly excluded.");
+                } else if (!toolPart.canUseMaterial(variant.getId())
+                        || MaterialRegistry.getInstance().getMaterialStats(variant.getId(), toolPart.getStatType()).isEmpty()) {
+                    part.add("Rejected as metal part: material is unsupported or has no stats for this part type.");
+                } else if (!MaterialRegistry.getInstance().isInTag(variant.getId(), TinkerTags.Materials.COMPATABILITY_METALS)
+                        && !MaterialRegistry.getInstance().isInTag(variant.getId(), TinkerTags.Materials.COMPATABILITY_ALLOYS)
+                        && matchMaterial(variant.getId().getPath()) == null) {
+                    part.add("Rejected as metal part: material has no existing metal/alloy tag or configured-name match.");
+                } else {
+                    part.add("Rejected as metal part: no active Tinkers material casting-fluid route.");
+                }
+            }
+        } else {
+            part.add("Not a Tinkers IToolPart item.");
+        }
+        return new Inspection(itemId, List.copyOf(ingot), List.copyOf(part));
+    }
+
     /** Unique configured material names used to pre-register heated output items before registry freeze. */
     public static List<String> knownMaterials() {
         return RULES.materials().stream().map(MaterialEntry::name).distinct().toList();

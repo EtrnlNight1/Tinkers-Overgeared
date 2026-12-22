@@ -1,12 +1,14 @@
 package dev.etrnlnight1.tinkersovergeared.materials;
 
 import dev.etrnlnight1.tinkersovergeared.TinkersOvergeared;
+import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.stirdrem.overgeared.recipe.ForgingRecipe;
 import slimeknights.tconstruct.library.materials.MaterialRegistry;
@@ -56,7 +58,7 @@ public final class DynamicForgingRecipeVariants {
                                                                       List<SourceMaterial> sources) {
         ItemStack template = holder.value().getResultItem(null);
         if (!(template.getItem() instanceof IToolPart part)) return List.of();
-        Map<MaterialId, ItemStack> outputs = new LinkedHashMap<>();
+        Map<HeatedMaterial, MaterialForgeVariant> variants = new LinkedHashMap<>();
         for (SourceMaterial source : sources) {
             Item heated = TinkersOvergeared.heatedIngot(source.detectedMaterial());
             if (heated == null || !recipeAcceptsHeatedInput(holder.value(), heated)) continue;
@@ -65,13 +67,19 @@ public final class DynamicForgingRecipeVariants {
             ItemStack output = template.copy();
             part.setMaterial(output, material);
             output = ForgeMaterialResolver.clearDynamicMarkers(output);
-            outputs.putIfAbsent(material, output);
+            variants.putIfAbsent(new HeatedMaterial(heated, material),
+                    new MaterialForgeVariant(heated, material, output));
         }
         List<RecipeHolder<ForgingRecipe>> result = new ArrayList<>();
-        outputs.entrySet().stream().sorted(Map.Entry.comparingByKey(Comparator.comparing(MaterialId::toString)))
-                .forEach(entry -> result.add(copyRecipe(holder, entry.getValue(),
+        variants.values().stream().sorted(Comparator
+                        .comparing((MaterialForgeVariant variant) -> BuiltInRegistries.ITEM
+                                .getKey(variant.heatedItem()).toString())
+                        .thenComparing(variant -> variant.material().toString()))
+                .forEach(variant -> result.add(copyRecipe(holder, variant.output(),
                         holder.value().getHammeringRequired(), holder.value().getBlueprintTypes(),
-                        suffix(entry.getKey().toString()))));
+                        suffix(BuiltInRegistries.ITEM.getKey(variant.heatedItem()) + "/"
+                                + variant.material()),
+                        narrowHeatedIngredients(holder.value(), variant.heatedItem()))));
         return result;
     }
 
@@ -146,15 +154,33 @@ public final class DynamicForgingRecipeVariants {
         return foundHeated;
     }
 
+    /** Keeps viewer variants limited to the exact route-backed heated source they represent. */
+    private static NonNullList<ForgingRecipe.ForgingIngredient> narrowHeatedIngredients(ForgingRecipe recipe,
+                                                                                        Item heatedItem) {
+        NonNullList<ForgingRecipe.ForgingIngredient> narrowed = NonNullList.create();
+        for (ForgingRecipe.ForgingIngredient ingredient : recipe.getForgingIngredients()) {
+            if (!ingredient.requiresHeated()) {
+                narrowed.add(ingredient);
+            } else {
+                narrowed.add(new ForgingRecipe.ForgingIngredient(
+                        Ingredient.of(heatedItem), true, ingredient.transferNBT()));
+            }
+        }
+        return narrowed;
+    }
+
     private static List<SourceMaterial> findAvailableSourceMaterials() {
         Map<ResourceLocation, SourceMaterial> sources = new HashMap<>();
         for (Item item : BuiltInRegistries.ITEM) {
             ItemStack stack = new ItemStack(item);
             MetalIngotDetector.Match match = MetalIngotDetector.find(stack);
+            // Viewer variants must represent a real Tinkers melt-fluid -> material-casting route.
+            // Name/tag fallbacks can find candidates such as sodium or plutonium without proving
+            // that Tinkers can turn them into a material, so keep those out of advertised recipes.
             if (match == null || match.materialId() == null
                     || TinkersOvergeared.heatedIngot(match.material()) == null) continue;
             sources.putIfAbsent(BuiltInRegistries.ITEM.getKey(item),
-                    new SourceMaterial(stack, match.material(), match.materialId()));
+                    new SourceMaterial(stack, match.material()));
         }
         return sources.values().stream()
                 .sorted(Comparator.comparing(source -> BuiltInRegistries.ITEM.getKey(source.sourceStack().getItem()).toString()))
@@ -164,9 +190,17 @@ public final class DynamicForgingRecipeVariants {
     private static RecipeHolder<ForgingRecipe> copyRecipe(RecipeHolder<ForgingRecipe> original,
                                                            ItemStack output, int hits,
                                                            Set<String> blueprintTypes, String variant) {
+        return copyRecipe(original, output, hits, blueprintTypes, variant,
+                original.value().getForgingIngredients());
+    }
+
+    private static RecipeHolder<ForgingRecipe> copyRecipe(RecipeHolder<ForgingRecipe> original,
+                                                           ItemStack output, int hits,
+                                                           Set<String> blueprintTypes, String variant,
+                                                           NonNullList<ForgingRecipe.ForgingIngredient> forgingIngredients) {
         ForgingRecipe source = original.value();
         ForgingRecipe preview = new ForgingRecipe(source.getGroup(), source.showNotification(), blueprintTypes,
-                source.getAnvilTier(), source.getPattern(), source.getKey(), source.getForgingIngredients(),
+                source.getAnvilTier(), source.getPattern(), source.getKey(), forgingIngredients,
                 output.copy(), source.getFailedResultItem(null), hits, source.hasQuality(), source.needsMinigame(),
                 source.requiresBlueprint(), source.hasPolishing(), source.needQuenching(),
                 source.getMinimumQuality(), source.getQualityDifficulty(), source.width, source.height,
@@ -191,6 +225,8 @@ public final class DynamicForgingRecipeVariants {
         return value.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9/._-]+", "_");
     }
 
-    private record SourceMaterial(ItemStack sourceStack, String detectedMaterial, MaterialId material) {}
+    private record SourceMaterial(ItemStack sourceStack, String detectedMaterial) {}
+    private record HeatedMaterial(Item heatedItem, MaterialId material) {}
+    private record MaterialForgeVariant(Item heatedItem, MaterialId material, ItemStack output) {}
     private record PartMaterial(Item item, MaterialId material) {}
 }

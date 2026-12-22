@@ -33,6 +33,7 @@ import dev.etrnlnight1.tinkersovergeared.materials.ForgeMaterialResolver;
 import dev.etrnlnight1.tinkersovergeared.materials.MetalIngotDetector;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
+import dev.etrnlnight1.tinkersovergeared.commands.CompatInspectCommand;
 
 @Mod(TinkersOvergeared.MOD_ID)
 public final class TinkersOvergeared {
@@ -96,6 +97,7 @@ public final class TinkersOvergeared {
         COMPONENTS.register(modBus);
         NeoForge.EVENT_BUS.addListener(TinkersOvergeared::tooltip);
         NeoForge.EVENT_BUS.addListener(TinkersOvergeared::applyQualityAttributes);
+        NeoForge.EVENT_BUS.addListener(CompatInspectCommand::register);
         NeoForge.EVENT_BUS.addListener((AddReloadListenerEvent event) ->
                 event.addListener((ResourceManagerReloadListener) ignored -> ForgeMaterialResolver.clearCaches()));
     }

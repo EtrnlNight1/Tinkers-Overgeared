@@ -6,9 +6,9 @@ Cast eligible Tinkers ingots on a heated casting table, forge native Tinkers par
 
 **Minecraft:** 1.21.1  
 **Mod loader:** NeoForge 21.1.268  
-**Current mod version:** 1.1.0
+**Current mod version:** 1.2.0
 
-**Status:** Improved JEI compatibility release
+**Status:** Internal compatibility update
 
 ## What it adds
 
@@ -116,7 +116,9 @@ The compiled mod jar is written to `build/libs/`.
 
 ## Technical documentation
 
+- [Version 1.2.0 notes](versions/1.2.0.md) — internal compatibility diagnostics and route-backed recipe variants
 - [Version 1.1.0 notes](versions/1.1.0.md) — improved JEI/EMI recipe viewer integration and tool quality breakdown
+- [Compatibility inspection](docs/compatibility-inspection.md) — operator command for explaining item and Tinkers part detection
 - [Metal ingot detection](docs/metal-ingot-detection.md) — material rules, casting eligibility, and cooling behavior
 - [Heat texture engine](docs/heat-texture-engine.md) — pixel mapping and build-time texture generation
 - [Version 1.0.0 notes](versions/1.0.0.md) — first stable release and complete manufacturing paths

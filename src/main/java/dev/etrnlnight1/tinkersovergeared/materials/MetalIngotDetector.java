@@ -35,6 +35,9 @@ import java.util.Set;
 public final class MetalIngotDetector {
     private static final String RULES_RESOURCE = "/tinkers_overgeared/metal_ingot_rules.json";
     private static final Rules RULES = loadRules();
+    private static final TagKey<Item> DATAPACK_COMPAT_INGOTS = TagKey.create(
+            net.minecraft.core.registries.Registries.ITEM,
+            ResourceLocation.fromNamespaceAndPath("tinkers_overgeared", "casting_heat_ingots"));
 
     private MetalIngotDetector() {}
 
@@ -67,17 +70,20 @@ public final class MetalIngotDetector {
             ingot.add("Rejected: item ID is in exclude_ids.");
             if (explicitlyIncluded) ingot.add("exclude_ids takes precedence over include_ids for this item.");
             ingot.add("Detector result: rejected.");
-        } else if (!explicitlyIncluded && matchesExcludedWord(itemId.getPath())) {
+        } else if (!explicitlyIncluded && !stack.is(DATAPACK_COMPAT_INGOTS)
+                && matchesExcludedWord(itemId.getPath())) {
             ingot.add("Rejected: item path contains an excluded form word.");
             ingot.add("Detector result: rejected.");
         } else {
             List<TagKey<Item>> tags = matchingIngotTags(stack);
+            boolean datapackRouteOptIn = stack.is(DATAPACK_COMPAT_INGOTS);
             ingot.add(tags.isEmpty() ? "No configured ingot tag matched." :
                     "Matching ingot tags: " + tags.stream().map(tag -> tag.location().toString()).toList());
             if (explicitlyIncluded) ingot.add("Exact item ID matched include_ids.");
+            if (datapackRouteOptIn) ingot.add("Datapack opt-in matched tinkers_overgeared:casting_heat_ingots.");
 
             MeltingRecipeLookup.MeltingFluid melting = MeltingRecipeLookup.findFluid(stack.getItem());
-            Match routeMatch = findByMeltingRoute(stack, tags, explicitlyIncluded);
+            Match routeMatch = findByMeltingRoute(stack, tags, explicitlyIncluded || datapackRouteOptIn);
             if (routeMatch != null) {
                 ingot.add("Accepted by Tinkers melting/casting route as material "
                         + routeMatch.materialId() + (routeMatch.evidenceTag() == null ? "" :
@@ -192,13 +198,17 @@ public final class MetalIngotDetector {
         ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
         if (RULES.excludedIds().contains(itemId)) return null;
         boolean explicitItem = RULES.includedIds().contains(itemId);
-        if (!explicitItem && matchesExcludedWord(itemId.getPath())) return null;
+        if (!explicitItem && !stack.is(DATAPACK_COMPAT_INGOTS)
+                && matchesExcludedWord(itemId.getPath())) return null;
 
         List<TagKey<Item>> matchingTags = matchingIngotTags(stack);
 
         // Tinkers' live melting route is authoritative when it resolves to a known metal/alloy.
         // It can identify valid Tinkers inputs even when another mod omitted an ingot tag.
-        Match recipeMatch = findByMeltingRoute(stack, matchingTags, explicitItem);
+        // The compatibility-owned casting tag is an explicit datapack opt-in for unusual item
+        // IDs. It still needs a real Tinkers melting-fluid -> material-casting route.
+        Match recipeMatch = findByMeltingRoute(stack, matchingTags,
+                explicitItem || stack.is(DATAPACK_COMPAT_INGOTS));
         if (recipeMatch != null) return recipeMatch;
 
         // Keep the conservative name/tag fallback for items without a resolvable Tinkers route.
@@ -254,7 +264,8 @@ public final class MetalIngotDetector {
         return new PartMatch(material, group, evidence, taggedMetal, true);
     }
 
-    private static Match findByMeltingRoute(ItemStack stack, List<TagKey<Item>> matchingTags, boolean explicitItem) {
+    private static Match findByMeltingRoute(ItemStack stack, List<TagKey<Item>> matchingTags,
+                                            boolean explicitMaterialRouteAllowed) {
         MeltingRecipeLookup.MeltingFluid melting = MeltingRecipeLookup.findFluid(stack.getItem());
         if (melting.isEmpty()) return null;
         FluidStack fluid = melting.result().get();
@@ -267,10 +278,10 @@ public final class MetalIngotDetector {
         boolean taggedMetal = MaterialRegistry.getInstance().isInTag(materialId, TinkerTags.Materials.COMPATABILITY_METALS)
                 || MaterialRegistry.getInstance().isInTag(materialId, TinkerTags.Materials.COMPATABILITY_ALLOYS);
         Match configured = matchMaterial(materialId.getPath());
-        if (!taggedMetal && configured == null) return null;
+        if (!taggedMetal && configured == null && !explicitMaterialRouteAllowed) return null;
         ResourceLocation evidence = matchingTags.isEmpty() ? null : matchingTags.get(0).location();
         return new Match(configured == null ? MaterialGroup.MODDED_OR_EXTRA : configured.group(),
-                materialId.getPath(), materialId, evidence, explicitItem);
+                materialId.getPath(), materialId, evidence, explicitMaterialRouteAllowed);
     }
 
     /** Lists matching effective ingot tags, including material-specific tags and nested tag references. */

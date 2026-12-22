@@ -80,6 +80,25 @@ public final class TinkersOvergeared {
         return holder == null ? null : holder.get();
     }
 
+    /** Resolves the heated output for a detected source, including an existing Overgeared alias. */
+    public static Item heatedIngotForSource(ItemStack source, String material) {
+        if (source == null || source.isEmpty()) return null;
+        Item configured = material == null ? null : heatedIngot(material);
+        if (configured != null) return configured;
+
+        ResourceLocation sourceId = BuiltInRegistries.ITEM.getKey(source.getItem());
+        if (!sourceId.getPath().endsWith("_ingot")) return null;
+        ResourceLocation heatedId = ResourceLocation.fromNamespaceAndPath(
+                "overgeared", "heated_" + sourceId.getPath());
+        Item existing = BuiltInRegistries.ITEM.get(heatedId);
+        if (existing == null || existing == net.minecraft.world.item.Items.AIR
+                || !existing.builtInRegistryHolder().is(net.minecraft.tags.TagKey.create(
+                Registries.ITEM, ResourceLocation.fromNamespaceAndPath("overgeared", "heated_metals")))) {
+            return null;
+        }
+        return existing;
+    }
+
     private static CreativeModeTab createTestTab() {
         return CreativeModeTab.builder()
                 .title(Component.translatable("itemGroup.tinkers_overgeared.test_tools"))

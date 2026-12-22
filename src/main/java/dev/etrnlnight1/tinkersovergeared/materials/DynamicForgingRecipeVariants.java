@@ -178,7 +178,7 @@ public final class DynamicForgingRecipeVariants {
             // Name/tag fallbacks can find candidates such as sodium or plutonium without proving
             // that Tinkers can turn them into a material, so keep those out of advertised recipes.
             if (match == null || match.materialId() == null
-                    || TinkersOvergeared.heatedIngot(match.material()) == null) continue;
+                    || TinkersOvergeared.heatedIngotForSource(stack, match.material()) == null) continue;
             sources.putIfAbsent(BuiltInRegistries.ITEM.getKey(item),
                     new SourceMaterial(stack, match.material()));
         }

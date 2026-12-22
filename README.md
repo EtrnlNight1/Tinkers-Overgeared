@@ -6,9 +6,9 @@ Cast eligible Tinkers ingots on a heated casting table, forge native Tinkers par
 
 **Minecraft:** 1.21.1  
 **Mod loader:** NeoForge 21.1.268  
-**Current mod version:** 1.2.0
+**Current development version:** 1.2.1 (not released)
 
-**Status:** Internal compatibility update
+**Status:** Datapack compatibility authoring in progress
 
 ## What it adds
 
@@ -89,7 +89,7 @@ This project license does not grant rights to Minecraft or third-party mods, ass
 
 1. Install NeoForge for Minecraft 1.21.1.
 2. Install Neo Tinkers, Neo Mantle, and Overgeared.
-3. Copy `tinkers-overgeared-1.21.1-1.1.0.jar` into your profile's `mods` folder.
+3. Copy the latest released `tinkers-overgeared-1.21.1-<version>.jar` into your profile's `mods` folder.
 4. Start the game or server.
 
 The mod registers the `axe`, `sword`, `hammer`, `handle`, `binding`, `bow`, and `armor` blueprint types through Overgeared's datapack reload system. No manual `availableToolTypes` config edit is needed.
@@ -116,9 +116,11 @@ The compiled mod jar is written to `build/libs/`.
 
 ## Technical documentation
 
+- [Version 1.2.1 notes](versions/1.2.1.md) — datapack compatibility authoring in progress
 - [Version 1.2.0 notes](versions/1.2.0.md) — internal compatibility diagnostics and route-backed recipe variants
 - [Version 1.1.0 notes](versions/1.1.0.md) — improved JEI/EMI recipe viewer integration and tool quality breakdown
 - [Compatibility inspection](docs/compatibility-inspection.md) — operator command for explaining item and Tinkers part detection
+- [Datapack compatibility authoring](docs/datapack-compatibility.md) — exact source-item opt-in, route requirements, heated-output limits, and troubleshooting
 - [Metal ingot detection](docs/metal-ingot-detection.md) — material rules, casting eligibility, and cooling behavior
 - [Heat texture engine](docs/heat-texture-engine.md) — pixel mapping and build-time texture generation
 - [Version 1.0.0 notes](versions/1.0.0.md) — first stable release and complete manufacturing paths

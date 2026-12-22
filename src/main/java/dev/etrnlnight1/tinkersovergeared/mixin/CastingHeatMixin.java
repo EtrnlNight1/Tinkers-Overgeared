@@ -31,12 +31,6 @@ abstract class CastingHeatMixin {
     private static final TagKey<Block> CASTING_HEAT_SOURCES = TagKey.create(
             Registries.BLOCK,
             ResourceLocation.fromNamespaceAndPath("tinkers_overgeared", "casting_heat_sources"));
-    private static final TagKey<Item> CASTING_HEAT_INGOTS = TagKey.create(
-            Registries.ITEM,
-            ResourceLocation.fromNamespaceAndPath("tinkers_overgeared", "casting_heat_ingots"));
-    private static final TagKey<Item> OVERGEARED_HEATED_METALS = TagKey.create(
-            Registries.ITEM,
-            ResourceLocation.fromNamespaceAndPath("overgeared", "heated_metals"));
 
     @Redirect(
             method = "serverTick",
@@ -82,23 +76,12 @@ abstract class CastingHeatMixin {
         }
 
         MetalIngotDetector.Match material = MetalIngotDetector.find(output);
-        boolean legacyAllowed = output.is(CASTING_HEAT_INGOTS);
-        if (material == null && !legacyAllowed) return output;
+        if (material == null || material.materialId() == null) return output;
         if (!MeltingRecipeLookup.canMelt(output.getItem())) return output;
 
         ResourceLocation coldId = BuiltInRegistries.ITEM.getKey(output.getItem());
-        String path = coldId.getPath();
-        // Cast metal ingots always use the compatibility item. This keeps them
-        // separate from Overgeared's native heated items and avoids recipe overlap.
-        Item heatedItem = material == null ? null : TinkersOvergeared.heatedIngot(material.material());
-        if (heatedItem == null && path.endsWith("_ingot")) {
-            ResourceLocation heatedId = ResourceLocation.fromNamespaceAndPath("overgeared", "heated_" + path);
-            Item existing = BuiltInRegistries.ITEM.get(heatedId);
-            if (existing != null && existing != net.minecraft.world.item.Items.AIR
-                    && existing.builtInRegistryHolder().is(OVERGEARED_HEATED_METALS)) {
-                heatedItem = existing;
-            }
-        }
+        // Prefer our per-material item, then an existing Overgeared alias for datapack-added sources.
+        Item heatedItem = TinkersOvergeared.heatedIngotForSource(output, material.material());
         if (heatedItem == null) return output;
 
         ItemStack heated = output.transmuteCopy(heatedItem, output.getCount());

@@ -77,6 +77,13 @@ Install these dependencies on both the client and server:
 
 Other versions may work, but have not been verified and are not guaranteed to be compatible.
 
+## License
+
+The project's original contributions are licensed under the Apache License, Version 2.0, subject to the Commons Clause License Condition v1.0. Read [LICENSE](LICENSE) for the complete terms, [NOTICE](NOTICE) for material included in distributions, [THIRD-PARTY-LICENSES](THIRD-PARTY-LICENSES/) for upstream license texts, and [CONTRIBUTING.md](CONTRIBUTING.md) for contribution expectations. The Commons Clause restricts selling the Software as defined in the license; this is source-available and is not an open-source license under the OSI definition.
+
+This project license does not grant rights to Minecraft or third-party mods, assets, or other materials. Those remain subject to their respective terms.
+
+
 ## Installation
 
 1. Install NeoForge for Minecraft 1.21.1.

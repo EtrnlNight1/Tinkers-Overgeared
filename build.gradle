@@ -179,6 +179,9 @@ tasks.named('processResources').configure { dependsOn tasks.named('generateHeate
 
 
 processResources {
+    from('LICENSE') { into 'META-INF' }
+    from('NOTICE') { into 'META-INF' }
+    from('THIRD-PARTY-LICENSES') { into 'META-INF/THIRD-PARTY-LICENSES' }
     inputs.property 'mod_version', mod_version
     filesMatching('META-INF/neoforge.mods.toml') {
         expand mod_version: mod_version

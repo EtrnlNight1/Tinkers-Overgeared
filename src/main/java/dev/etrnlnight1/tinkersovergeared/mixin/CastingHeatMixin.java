@@ -2,14 +2,14 @@ package dev.etrnlnight1.tinkersovergeared.mixin;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
+import dev.etrnlnight1.tinkersovergeared.heat.HeatSettings;
+import dev.etrnlnight1.tinkersovergeared.heat.CastingTemperature;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.TagKey;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeInput;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import slimeknights.tconstruct.library.recipe.casting.ICastingRecipe;
@@ -28,9 +28,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** Turns eligible Tinkers ingot casts into Overgeared hot ingots over tagged heat sources. */
 @Mixin(CastingBlockEntity.class)
 abstract class CastingHeatMixin {
-    private static final TagKey<Block> CASTING_HEAT_SOURCES = TagKey.create(
-            Registries.BLOCK,
-            ResourceLocation.fromNamespaceAndPath("tinkers_overgeared", "casting_heat_sources"));
+    @Inject(method = "reset", at = @At("HEAD"))
+    private void tinkersOvergeared$clearPour(CallbackInfo ci) {
+        CastingTemperature.reset((BlockEntity) (Object) this);
+    }
 
     @Redirect(
             method = "serverTick",
@@ -61,7 +62,7 @@ abstract class CastingHeatMixin {
 
         Level level = castingTable.getLevel();
         BlockState heatSource = level == null ? null : level.getBlockState(castingTable.getBlockPos().below());
-        if (heatSource == null || !heatSource.is(CASTING_HEAT_SOURCES)) {
+        if (heatSource == null || !heatSource.is(HeatSettings.SOURCES) || !HeatSettings.CASTING.get()) {
             return output;
         }
 
@@ -72,7 +73,7 @@ abstract class CastingHeatMixin {
             ItemStack heatedPart = output.copy();
             heatedPart.set(net.stirdrem.overgeared.components.ModComponents.HEATED_COMPONENT.get(), true);
             heatedPart.remove(net.stirdrem.overgeared.components.ModComponents.HEATED_TIME.get());
-            return heatedPart;
+            return CastingTemperature.apply(heatedPart, castingTable, heatSource);
         }
 
         MetalIngotDetector.Match material = MetalIngotDetector.find(output);
@@ -86,6 +87,6 @@ abstract class CastingHeatMixin {
 
         ItemStack heated = output.transmuteCopy(heatedItem, output.getCount());
         heated.set(TinkersOvergeared.HEATED_SOURCE_ITEM, coldId.toString());
-        return heated;
+        return CastingTemperature.apply(heated, castingTable, heatSource);
     }
 }

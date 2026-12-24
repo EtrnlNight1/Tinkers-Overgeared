@@ -5,8 +5,14 @@
   "package": "dev.etrnlnight1.tinkersovergeared.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "FuelTankMixin",
+    "FuelTankItemMixin",
+    "ControllerFuelMixin",
     "TinkerStationQualityMixin",
     "CastingHeatMixin",
+    "MeltTemperatureMixin",
+    "FaucetTemperatureMixin",
+    "FurnaceHeatMixin",
     "OvergearedForgingMaterialMixin",
     "OvergearedPartReforgeBlueprintMixin",
     "OvergearedPartReforgeHammeringMixin",
@@ -17,6 +23,8 @@
     "OvergearedSteelIngotMixin"
   ],
   "client": [
+    "FuelTankModelMixin",
+    "FuelTankRendererMixin",
     "DynamicForgingEmiPluginMixin",
     "DynamicForgingJeiPluginMixin",
     "CreativeHammerMinigameMixin",

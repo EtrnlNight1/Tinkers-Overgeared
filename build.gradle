@@ -7,6 +7,11 @@ group = 'dev.etrnlnight1'
 version = "${minecraft_version}-${mod_version}"
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
+if (project.hasProperty('tankSmoke')) {
+    sourceSets.main.java.srcDir('tools/tankSmoke')
+    tasks.named('jar').configure { exclude 'dev/etrnlnight1/tinkersovergeared/test/**' }
+}
+
 repositories {
     maven { url = 'https://maven.terraformersmc.com/releases' }
     maven { url = 'https://maven.blamejared.com' }
@@ -24,7 +29,14 @@ neoForge {
         }
     }
     runs {
-        client { client() }
+        client {
+            client()
+            if (project.hasProperty('tankSmoke')) {
+                systemProperty 'tinkers_overgeared.tankSmoke', 'true'
+                systemProperty 'tinkers_overgeared.tankReload', project.hasProperty('tankReload').toString()
+                programArguments.addAll('--width', '1280', '--height', '800')
+            }
+        }
         server {
             server()
             programArgument '--nogui'

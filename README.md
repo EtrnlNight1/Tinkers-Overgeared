@@ -8,9 +8,21 @@ Cast eligible Tinkers ingots on a heated casting table, forge native Tinkers par
 **Mod loader:** NeoForge 21.1.268  
 **Current release:** 1.3.0
 
+**In testing** — 1.4.0 general improvements. See the [1.4.0 notes](versions/1.4.0.md) for heat settings and the compatibility report.
+
 **Status:** Twilight Forest Steeleaf, Fiery, and Knightmetal Tinkers material paths are supported; Fiery casting and heated texture behavior were confirmed in game
 
 ## What it adds
+
+### Connected fuel tanks (1.4.0)
+
+Build a solid rectangle of Seared Fuel Tanks or Scorched Fuel Tanks. Each floor can be 1–3 blocks wide and 1–3 blocks deep. Stack up to 32 identical floors. Each block contributes its normal 4,000 mB. A 2×3 tank with three floors stores 72,000 mB.
+
+Right-click an exposed top or bottom face with more matching tanks to complete the next layer. A 3×3 layer costs nine tanks, or eight if one is already in place. Hold Shift to place just one block. If something blocks the layer or your held stack is short, only the clicked block is placed.
+
+Use a bucket or pipe on any block. Sneak and right-click with an empty hand to see the contents and capacity. Fluid fills from the bottom and drains from the top, including when a Smeltery or Foundry takes fuel. A comparator at any height reads the overall fill fraction.
+
+Only matching fuel tanks join. Different fluids stay separate. When you break a tank, its dropped item carries the amount in that block. The remaining blocks regroup. See [tank behavior and test instructions](docs/connected-fuel-tanks.md).
 
 ### Heated casting
 
@@ -19,6 +31,8 @@ Cast eligible Tinkers ingots on a heated casting table, forge native Tinkers par
 - Uses existing Overgeared heated items when available, with compatibility-owned heated items for additional materials.
 - Stores the original cold ingot ID on each heated stack, so quenching or timer cooling restores the exact source item.
 - Generates heated textures for recognized Neo Tinkers ingots while preserving fallback textures for unknown materials.
+- In 1.4.0, a directly connected faucet passes the last recorded melting temperature to the casting table. The heat source below the table also affects cooling time. A burning furnace or blast furnace pauses a heated ingot's running timer.
+- The tooltip distinguishes the recipe's minimum melting temperature from the time remaining on the hot cast. Use `/tinkers_overgeared diagnostics` as an operator for the active compatibility report.
 
 ### Native Tinkers parts through Overgeared anvils
 

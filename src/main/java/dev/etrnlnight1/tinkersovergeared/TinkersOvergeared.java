@@ -50,6 +50,9 @@ public final class TinkersOvergeared {
     private static final DeferredHolder<CreativeModeTab, CreativeModeTab> TEST_TAB =
             TABS.register("test_tools", TinkersOvergeared::createTestTab);
     static final DeferredRegister.DataComponents COMPONENTS = DeferredRegister.createDataComponents(MOD_ID);
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> COOLING_DURATION =
+            COMPONENTS.registerComponentType("cooling_duration", b -> b.persistent(Codec.INT)
+                    .networkSynchronized(ByteBufCodecs.INT));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> HEATED_SOURCE_ITEM =
             COMPONENTS.registerComponentType("heated_source_item", b -> b.persistent(Codec.STRING)
                     .networkSynchronized(ByteBufCodecs.STRING_UTF8));
@@ -112,13 +115,18 @@ public final class TinkersOvergeared {
                 }).build();
     }
 
-    public TinkersOvergeared(IEventBus modBus) {
+    public TinkersOvergeared(IEventBus modBus, net.neoforged.fml.ModContainer container) {
+        container.registerConfig(net.neoforged.fml.config.ModConfig.Type.SERVER,
+                dev.etrnlnight1.tinkersovergeared.heat.HeatSettings.SPEC);
         SERIALIZERS.register(modBus);
         ITEMS.register(modBus);
         LOGGER.info("Registered {} configured heated ingot item types", HEATED_INGOTS.size());
         TABS.register(modBus);
         COMPONENTS.register(modBus);
         NeoForge.EVENT_BUS.addListener(TinkersOvergeared::tooltip);
+        NeoForge.EVENT_BUS.addListener(dev.etrnlnight1.tinkersovergeared.heat.HeatTooltip::add);
+        NeoForge.EVENT_BUS.addListener(CompatibilityDiagnostics::started);
+        NeoForge.EVENT_BUS.addListener(CompatibilityDiagnostics::synced);
         NeoForge.EVENT_BUS.addListener(TinkersOvergeared::applyQualityAttributes);
         NeoForge.EVENT_BUS.addListener(CompatInspectCommand::register);
         modBus.addListener(TinkersOvergeared::freezeCompatibilityProviders);

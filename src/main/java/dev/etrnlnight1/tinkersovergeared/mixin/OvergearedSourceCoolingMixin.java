@@ -22,6 +22,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -29,6 +30,19 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Pseudo
 @Mixin(value = HeatedItem.class, remap = false)
 abstract class OvergearedSourceCoolingMixin {
+    // Material parts use Overgeared's own cooldown path. Preserve its normal checks,
+    // including eternal heat, and override only the duration of a heated cast.
+    @Redirect(method = "hasCooled(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Z)Z",
+            at = @At(value = "INVOKE", target = "Ljava/lang/Integer;intValue()I"), remap = false)
+    private static int tinkersOvergeared$partTicks(Integer fallback, ItemStack stack, Level level, boolean skip) {
+        return stack.getOrDefault(TinkersOvergeared.COOLING_DURATION, fallback);
+    }
+
+    @Inject(method = "removeHeat", at = @At("HEAD"), remap = false)
+    private static void tinkersOvergeared$clearDuration(ItemStack stack, CallbackInfo ci) {
+        stack.remove(TinkersOvergeared.COOLING_DURATION);
+    }
+
     @Inject(method = "setCooledSingle", at = @At("HEAD"), cancellable = true, remap = false)
     private static void tinkers_overgeared$quenchSourceInHand(ItemStack stack, Player player, CallbackInfo ci) {
         Item source = sourceItem(stack);
@@ -156,6 +170,7 @@ abstract class OvergearedSourceCoolingMixin {
         ItemStack cooled = new ItemStack(source, count);
         cooled.applyComponents(heated.getComponentsPatch());
         cooled.remove(TinkersOvergeared.HEATED_SOURCE_ITEM);
+        cooled.remove(TinkersOvergeared.COOLING_DURATION);
         cooled.remove(ModComponents.HEATED_COMPONENT.get());
         cooled.remove(ModComponents.HEATED_TIME.get());
         return cooled;
@@ -169,6 +184,7 @@ abstract class OvergearedSourceCoolingMixin {
             stack.set(ModComponents.HEATED_TIME.get(), now);
             return false;
         }
-        return now - heatedSince >= ServerConfig.HEATED_ITEM_COOLDOWN_TICKS.get();
+        return now - heatedSince >= stack.getOrDefault(TinkersOvergeared.COOLING_DURATION,
+                ServerConfig.HEATED_ITEM_COOLDOWN_TICKS.get());
     }
 }

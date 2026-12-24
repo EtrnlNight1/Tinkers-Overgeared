@@ -17,6 +17,13 @@ public final class CompatInspectCommand {
         CommandDispatcher<CommandSourceStack> dispatcher = event.getDispatcher();
         dispatcher.register(Commands.literal("tinkers_overgeared")
                 .requires(source -> source.hasPermission(2))
+                .then(Commands.literal("diagnostics").executes(context -> {
+                    var source = context.getSource();
+                    String report = dev.etrnlnight1.tinkersovergeared.diagnostics.CompatibilityDiagnostics.report(
+                            source.getServer(), "command");
+                    source.sendSuccess(() -> Component.literal(report), false);
+                    return 1;
+                }))
                 .then(Commands.literal("compat")
                         .then(Commands.literal("inspect").executes(context -> inspect(context.getSource())))));
     }

@@ -1,4 +1,9 @@
 {
+  "tooltip.tinkers_overgeared.melting": "Melting temperature: %s°C",
+  "tooltip.tinkers_overgeared.duration": "Cooling time: %s s",
+  "tooltip.tinkers_overgeared.remaining": "Heat remaining: %s s",
+  "tank.tinkers_overgeared.empty": "Empty",
+  "tank.tinkers_overgeared.contents": "%1$s  %2$s / %3$s mB",
   "itemGroup.tinkers_overgeared.test_tools": "Tinkers × Overgeared Test Tools",
   "item.tinkers_overgeared.creative_perfect_hammer": "Creative Perfect Hammer",
   "tooltype.overgeared.handle": "Tool Handle",

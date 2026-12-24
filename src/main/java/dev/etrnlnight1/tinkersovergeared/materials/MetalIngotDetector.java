@@ -68,7 +68,12 @@ public final class MetalIngotDetector {
         }
 
         ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        if (stack.is(TinkerTags.Items.CASTS)) {
+            return new Inspection(itemId, List.of("Rejected: casting mold in #tconstruct:casts."),
+                    List.of("Casting molds are not tool parts."));
+        }
         List<String> ingot = new ArrayList<>();
+        List<TagKey<Item>> tags = matchingIngotTags(stack);
         boolean explicitlyIncluded = RULES.includedIds().contains(itemId);
         ProviderMaterial providerMaterial = RULES.excludedIds().contains(itemId)
                 ? ProviderMaterial.NONE : resolveProviderMaterial(stack, itemId);
@@ -80,12 +85,10 @@ public final class MetalIngotDetector {
             ingot.add("Rejected: source providers returned conflicting material IDs; see logs/latest.log.");
             ingot.add("Detector result: rejected.");
         } else if (!explicitlyIncluded && !stack.is(DATAPACK_COMPAT_INGOTS)
-                && providerMaterial.material() == null
-                && matchesExcludedWord(itemId.getPath())) {
-            ingot.add("Rejected: item path contains an excluded form word.");
+                && providerMaterial.material() == null && !hasIngotForm(itemId, tags)) {
+            ingot.add("Rejected: excluded item form or missing ingot name and tag.");
             ingot.add("Detector result: rejected.");
         } else {
-            List<TagKey<Item>> tags = matchingIngotTags(stack);
             boolean datapackRouteOptIn = stack.is(DATAPACK_COMPAT_INGOTS);
             ingot.add(tags.isEmpty() ? "No configured ingot tag matched." :
                     "Matching ingot tags: " + tags.stream().map(tag -> tag.location().toString()).toList());
@@ -221,13 +224,16 @@ public final class MetalIngotDetector {
         return result;
     }
 
-    /**
-     * Returns a match only when an item is in an effective ingot tag and its item ID or a
-     * material-specific ingot tag identifies a configured metal/alloy. Exact includes can
-     * explicitly opt an exceptional item in; exclusions always take precedence.
-     */
+    // Melting identifies the metal, not the form. Casts, nuggets and ingots can all melt to gold.
+    private static boolean hasIngotForm(ResourceLocation id, List<TagKey<Item>> tags) {
+        String path = id.getPath();
+        if (tags.isEmpty() && !List.of(normalize(path).split("_")).contains("ingot")) return false;
+        return !matchesExcludedWord(path);
+    }
+
+    /** Resolve ingot form before consulting the melting route for its material. */
     public static Match find(ItemStack stack) {
-        if (stack == null || stack.isEmpty()) return null;
+        if (stack == null || stack.isEmpty() || stack.is(TinkerTags.Items.CASTS)) return null;
 
         ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
         if (RULES.excludedIds().contains(itemId)) return null;
@@ -235,13 +241,14 @@ public final class MetalIngotDetector {
         List<TagKey<Item>> matchingTags = matchingIngotTags(stack);
         ProviderMaterial provider = resolveProviderMaterial(stack, itemId);
         if (provider.ambiguous()) return null;
+        boolean routeOptIn = explicitItem || stack.is(DATAPACK_COMPAT_INGOTS) || provider.material() != null;
+        if (!routeOptIn && !hasIngotForm(itemId, matchingTags)) return null;
 
         // Tinkers' live melting route is authoritative when it resolves to a known metal/alloy.
         // It can identify valid Tinkers inputs even when another mod omitted an ingot tag.
         // The compatibility-owned casting tag is an explicit datapack opt-in for unusual item
         // IDs. It still needs a real Tinkers melting-fluid -> material-casting route.
-        Match recipeMatch = findByMeltingRoute(stack, matchingTags,
-                explicitItem || stack.is(DATAPACK_COMPAT_INGOTS) || provider.material() != null);
+        Match recipeMatch = findByMeltingRoute(stack, matchingTags, routeOptIn);
         if (recipeMatch != null) {
             if (provider.material() != null && !provider.material().equals(recipeMatch.materialId())) {
                 logSourceConflict(itemId, provider.providerId(), provider.material(), recipeMatch.materialId());
@@ -253,9 +260,6 @@ public final class MetalIngotDetector {
             return new Match(MaterialGroup.MODDED_OR_EXTRA, provider.material().getPath(), provider.material(),
                     provider.evidence(), true);
         }
-
-        if (!explicitItem && !stack.is(DATAPACK_COMPAT_INGOTS)
-                && matchesExcludedWord(itemId.getPath())) return null;
 
         // Keep the conservative name/tag fallback for items without a resolvable Tinkers route.
         if (matchingTags.isEmpty() && !explicitItem) return null;
@@ -288,7 +292,7 @@ public final class MetalIngotDetector {
      * A registered material casting-fluid or composite-fluid route is also required.
      */
     public static PartMatch findMetalPart(ItemStack stack) {
-        if (stack == null || stack.isEmpty()) return null;
+        if (stack == null || stack.isEmpty() || stack.is(TinkerTags.Items.CASTS)) return null;
         if (!(stack.getItem() instanceof IToolPart part)) return findAdaptedMetalPart(stack);
         MaterialVariantId variant = IMaterialItem.getMaterialFromStack(stack);
         if (variant == null || variant.getId().equals(MaterialId.UNKNOWN)) return findAdaptedMetalPart(stack);

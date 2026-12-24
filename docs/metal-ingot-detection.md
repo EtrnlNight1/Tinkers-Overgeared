@@ -40,7 +40,7 @@ The cooling timer starts on the first player-inventory or container tick; time s
 - The recipe-backed ingot map follows Tinkers' registered melting-fluid and material-casting lookups. Items handled only by third-party custom melting logic outside those lookups need an explicit item include or legacy vocabulary rule.
 - Heated item types are registered before registry freeze from the configured material lists. A datapack can use an already registered Overgeared `heated_<source path>` item when that item is in `overgeared:heated_metals`; otherwise an unknown material still needs a mod update to register a heated item. Datapacks cannot add item registry entries after startup. Build-time heated sprites likewise cover configured materials and source textures found in the pinned Neo Tinkers jar.
 - The configured lists are an audited starting set, not a claim that every mod's material vocabulary is complete. Unknown material names need explicit additions.
-- Shared `c:ingots` tags are replaced with the pinned Neo Tinkers set so the removed Overgeared steel item cannot leave invalid references. Third-party additions are intentionally outside the current supported-mod scope.
+- A NeoForge item registry alias resolves `overgeared:steel_ingot` to `tconstruct:steel_ingot` before tag validation. The shared `c:ingots` and `c:ingots/steel` tags use the installed packs' contributions. A tag entry alone does not establish a supported melting route.
 
 ## Coverage checks
 

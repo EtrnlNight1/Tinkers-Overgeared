@@ -123,6 +123,7 @@ public final class TinkersOvergeared {
         LOGGER.info("Registered {} configured heated ingot item types", HEATED_INGOTS.size());
         TABS.register(modBus);
         COMPONENTS.register(modBus);
+        modBus.addListener(dev.etrnlnight1.tinkersovergeared.compat.OvergearedSteelIngotHolder::registerAlias);
         NeoForge.EVENT_BUS.addListener(TinkersOvergeared::tooltip);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,
                 dev.etrnlnight1.tinkersovergeared.heat.HeatTooltip::add);

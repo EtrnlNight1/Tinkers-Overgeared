@@ -164,4 +164,4 @@ Arrow parts, bowstrings, shield cores, and Slimesuit parts remain outside the he
 
 ## Steel compatibility
 
-Overgeared's steel registration is redirected by a mixin, and generated higher-priority data overrides replace its steel recipe references. The shared `c:ingots` tag remains additive and removes the optional reference to the unregistered Overgeared steel item. The stock Overgeared jar remains installed, while only `tconstruct:steel_ingot` is used as the registered steel ingot.
+Overgeared's steel holder points to `tconstruct:steel_ingot`. A NeoForge registry alias resolves the old `overgeared:steel_ingot` ID to that same item, including in Overgeared's required tag entries. Both `c:ingots` and `c:ingots/steel` keep contributions from the installed mods. Generated data overrides change exact item references and preserve the original recipe, advancement and loot modifier IDs. The stock Overgeared jar stays installed.

@@ -122,17 +122,11 @@ def rewriteOvergearedSteelData = tasks.register('rewriteOvergearedSteelData') {
                 for (def entry = zip.nextEntry; entry != null; entry = zip.nextEntry) {
                     if (!entry.directory && entry.name.startsWith('data/') && entry.name.endsWith('.json')) {
                         String contents = new String(zip.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)
-                        String rewritten = contents.replace(oldId, newId)
-                        if (rewritten != contents && entry.name.matches('data/[^/]+/tags/items?/.*\\.json')) {
-                            def tag = new groovy.json.JsonSlurper().parseText(rewritten)
-                            def removed = new LinkedHashSet(tag.remove ?: [])
-                            removed.add(oldId)
-                            tag.remove = new ArrayList(removed)
-                            rewritten = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(tag)) + '\n'
-                        }
-                        if (rewritten != contents && !(entry.name in [
-                                'data/c/tags/item/ingots.json',
-                                'data/c/tags/item/ingots/steel.json'])) {
+                        // Tags merge across packs and use the registry alias. Only replace whole
+                        // JSON strings elsewhere, preserving IDs like overgeared:steel_ingot_from_block.
+                        if (entry.name.matches('data/[^/]+/tags/.*')) continue
+                        String rewritten = contents.replace('"' + oldId + '"', '"' + newId + '"')
+                        if (rewritten != contents) {
                             def destination = new File(outputDir, entry.name)
                             destination.parentFile.mkdirs()
                             destination.setText(rewritten, 'UTF-8')

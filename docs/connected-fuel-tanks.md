@@ -2,7 +2,7 @@
 
 ## Building and using a tank
 
-Use the existing Neo Tinkers Seared Fuel Tank or Scorched Fuel Tank. Place matching blocks face to face and fill the entire footprint, including the middle of a 3×3 floor. Height is independent of the footprint. The preview permits 32 layers. A lone block keeps its normal model. Gauges and ingot tanks keep their existing behavior.
+Use the existing Neo Tinkers Seared Fuel Tank or Scorched Fuel Tank. Place matching blocks face to face and fill the entire footprint, including the middle of a 3×3 floor. Tanks can have up to 32 layers on any supported footprint. A lone block keeps its normal model. Gauges and ingot tanks keep their existing behavior.
 
 ### Adding a layer
 

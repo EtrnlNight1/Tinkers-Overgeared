@@ -40,6 +40,7 @@ public final class ConnectedTank implements IFluidHandler {
     }
 
     public BlockPos origin() {
+        if (group == single && !client()) return tile.getBlockPos();
         return shape.origin(tile.getBlockPos());
     }
 

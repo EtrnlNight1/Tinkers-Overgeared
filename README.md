@@ -6,9 +6,9 @@ Cast eligible Tinkers ingots on a heated casting table, forge native Tinkers par
 
 **Minecraft:** 1.21.1  
 **Mod loader:** NeoForge 21.1.268  
-**Current release:** 1.3.0
+**Current release** — [1.4.0 — General improvements](https://github.com/EtrnlNight1/Tinkers-Overgeared/releases/tag/v1.4.0)
 
-**In testing** — 1.4.0 general improvements. See the [1.4.0 notes](versions/1.4.0.md) for heat settings and the compatibility report.
+See the [1.4.0 notes](versions/1.4.0.md) for heat settings and the compatibility report.
 
 **Status:** Twilight Forest Steeleaf, Fiery, and Knightmetal Tinkers material paths are supported; Fiery casting and heated texture behavior were confirmed in game
 
@@ -132,6 +132,7 @@ The compiled mod jar is written to `build/libs/`.
 
 ## Technical documentation
 
+- [Version 1.4.0 notes](versions/1.4.0.md) — connected fuel tanks, temperature-based cooling, diagnostics and steel compatibility
 - [Version 1.3.0 notes](versions/1.3.0.md) — Twilight Forest material compatibility and animated heated texture metadata
 - [Version 1.2.2 notes](versions/1.2.2.md) — add-on provider API foundation and diagnostics
 - [Version 1.2.1 notes](versions/1.2.1.md) — datapack compatibility authoring in progress

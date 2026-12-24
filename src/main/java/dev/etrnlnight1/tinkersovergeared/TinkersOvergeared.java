@@ -124,7 +124,8 @@ public final class TinkersOvergeared {
         TABS.register(modBus);
         COMPONENTS.register(modBus);
         NeoForge.EVENT_BUS.addListener(TinkersOvergeared::tooltip);
-        NeoForge.EVENT_BUS.addListener(dev.etrnlnight1.tinkersovergeared.heat.HeatTooltip::add);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,
+                dev.etrnlnight1.tinkersovergeared.heat.HeatTooltip::add);
         NeoForge.EVENT_BUS.addListener(CompatibilityDiagnostics::started);
         NeoForge.EVENT_BUS.addListener(CompatibilityDiagnostics::synced);
         NeoForge.EVENT_BUS.addListener(TinkersOvergeared::applyQualityAttributes);

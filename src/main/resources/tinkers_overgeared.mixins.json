@@ -13,6 +13,7 @@
     "MeltTemperatureMixin",
     "FaucetTemperatureMixin",
     "FurnaceHeatMixin",
+    "HeatMenuSyncMixin",
     "OvergearedForgingMaterialMixin",
     "OvergearedPartReforgeBlueprintMixin",
     "OvergearedPartReforgeHammeringMixin",

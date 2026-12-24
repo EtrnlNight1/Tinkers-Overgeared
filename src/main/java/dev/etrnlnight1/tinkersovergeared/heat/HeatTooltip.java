@@ -4,10 +4,12 @@ import dev.etrnlnight1.tinkersovergeared.TinkersOvergeared;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import net.stirdrem.overgeared.components.ModComponents;
+import net.stirdrem.overgeared.heateditem.HeatedItem;
 import slimeknights.tconstruct.library.recipe.TinkerRecipeTypes;
 import slimeknights.tconstruct.library.recipe.melting.IMeltingContainer;
 import slimeknights.tconstruct.library.recipe.melting.MeltingRecipeLookup;
@@ -48,12 +50,29 @@ public final class HeatTooltip {
         if (temperature > 0) event.getToolTip().add(Component.translatable(
                 "tooltip.tinkers_overgeared.melting", temperature).withStyle(ChatFormatting.GRAY));
         Integer duration = stack.get(TinkersOvergeared.COOLING_DURATION);
-        if (duration != null) {
-            Long since = stack.get(ModComponents.HEATED_TIME.get());
+        Long since = stack.get(ModComponents.HEATED_TIME.get());
+        if ((duration == null && since == null) || HeatedItem.isEternallyHot(stack)) return;
+        net.minecraft.network.chat.MutableComponent timer;
+        if (since != null && HeatSettings.pausedInMenu(player.containerMenu, stack)) {
+            timer = Component.translatable("tooltip.tinkers_overgeared.paused");
+        } else if (duration != null) {
             long elapsed = since == null ? 0 : Math.max(0, level.getGameTime() - since);
-            event.getToolTip().add(Component.translatable(since == null
-                    ? "tooltip.tinkers_overgeared.duration" : "tooltip.tinkers_overgeared.remaining",
-                    (Math.max(0L, duration - elapsed) + 19) / 20).withStyle(ChatFormatting.GOLD));
+            timer = Component.translatable(since == null
+                    ? "tooltip.tinkers_overgeared.duration" : "tooltip.overgeared.cools_in",
+                    (Math.max(0L, duration - elapsed) + 19) / 20);
+        } else {
+            return; // Overgeared already displays the right duration for its own items.
         }
+        // Keep the native line's position and localization, but use the actual cast duration.
+        var lines = event.getToolTip();
+        var display = timer.withStyle(ChatFormatting.GOLD);
+        for (int i = 0; i < lines.size(); i++) {
+            if (lines.get(i).getContents() instanceof TranslatableContents text
+                    && text.getKey().equals("tooltip.overgeared.cools_in")) {
+                lines.set(i, display);
+                return;
+            }
+        }
+        lines.add(display);
     }
 }

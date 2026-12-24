@@ -4,10 +4,16 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.AbstractFurnaceMenu;
+import net.minecraft.world.inventory.BlastFurnaceMenu;
+import net.minecraft.world.inventory.FurnaceMenu;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import net.stirdrem.overgeared.config.ServerConfig;
+import net.stirdrem.overgeared.util.ModTags;
 
 import java.util.List;
 
@@ -30,6 +36,17 @@ public final class HeatSettings {
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private HeatSettings() {}
+
+    public static boolean pausedInMenu(AbstractContainerMenu menu, ItemStack stack) {
+        if (!(menu instanceof FurnaceMenu || menu instanceof BlastFurnaceMenu)
+                || !((AbstractFurnaceMenu) menu).isLit() || !PAUSE.get()
+                || !stack.is(ModTags.Items.HEATED_METALS)) return false;
+        // Only the actual furnace slots are paused. Matching stacks in the player's bag keep cooling.
+        for (int i = 0; i < AbstractFurnaceMenu.SLOT_COUNT; i++) {
+            if (menu.getSlot(i).getItem() == stack) return true;
+        }
+        return false;
+    }
 
     private static boolean valid(Object value) {
         if (!(value instanceof String entry)) return false;

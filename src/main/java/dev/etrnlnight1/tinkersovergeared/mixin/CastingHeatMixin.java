@@ -73,7 +73,7 @@ abstract class CastingHeatMixin {
             ItemStack heatedPart = output.copy();
             heatedPart.set(net.stirdrem.overgeared.components.ModComponents.HEATED_COMPONENT.get(), true);
             heatedPart.remove(net.stirdrem.overgeared.components.ModComponents.HEATED_TIME.get());
-            return CastingTemperature.apply(heatedPart, castingTable, heatSource);
+            return CastingTemperature.apply(heatedPart, output, castingTable, heatSource);
         }
 
         MetalIngotDetector.Match material = MetalIngotDetector.find(output);
@@ -87,6 +87,6 @@ abstract class CastingHeatMixin {
 
         ItemStack heated = output.transmuteCopy(heatedItem, output.getCount());
         heated.set(TinkersOvergeared.HEATED_SOURCE_ITEM, coldId.toString());
-        return CastingTemperature.apply(heated, castingTable, heatSource);
+        return CastingTemperature.apply(heated, output, castingTable, heatSource);
     }
 }

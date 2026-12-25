@@ -7,7 +7,7 @@
   "has_polishing": true,
   "need_quenching": true,
   "blueprint": ["shovel"],
-  "pattern": ["#"],
+  "pattern": [" #", "# "],
   "key": {
     "#": { "tag": "tinkers_overgeared:heated_ingots", "requires_heated": true }
   },

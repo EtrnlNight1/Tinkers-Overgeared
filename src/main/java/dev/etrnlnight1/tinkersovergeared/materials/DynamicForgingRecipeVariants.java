@@ -127,7 +127,7 @@ public final class DynamicForgingRecipeVariants {
         Map<HeatedMaterial, MaterialForgeVariant> variants = new LinkedHashMap<>();
         for (SourceMaterial source : sources) {
             Item heated = source.heatedItem();
-            if (heated == null || !recipeAcceptsHeatedInput(holder.value(), heated)) continue;
+            if (heated == null || !recipeAcceptsHeatedInput(holder.value(), new ItemStack(heated))) continue;
             MaterialId material = ForgeMaterialResolver.resolveMaterial(source.sourceStack(), part);
             if (material == null) continue;
             ItemStack output = template.copy();
@@ -145,7 +145,7 @@ public final class DynamicForgingRecipeVariants {
                         holder.value().getHammeringRequired(), holder.value().getBlueprintTypes(),
                         suffix(BuiltInRegistries.ITEM.getKey(variant.heatedItem()) + "/"
                                 + variant.material()),
-                        narrowHeatedIngredients(holder.value(), variant.heatedItem()))));
+                        narrowHeatedIngredients(holder.value(), new ItemStack(variant.heatedItem())))));
         return result;
     }
 
@@ -159,7 +159,8 @@ public final class DynamicForgingRecipeVariants {
                 if (!part.canUseMaterial(materialId)) continue;
                 ItemStack stack = new ItemStack(item);
                 part.setMaterial(stack, materialId);
-                if (MetalIngotDetector.findMetalPart(stack) == null) continue;
+                if (!recipeAcceptsHeatedInput(holder.value(), stack)
+                        || MetalIngotDetector.findMetalPart(stack) == null) continue;
                 parts.putIfAbsent(new PartMaterial(item, materialId), stack);
             }
         }
@@ -169,19 +170,21 @@ public final class DynamicForgingRecipeVariants {
         for (Map.Entry<PartMaterial, ItemStack> entry : parts.entrySet()) {
             ItemStack partStack = entry.getValue();
             List<String> validTypes = recipeBlueprintTypes.stream()
-                    .filter(type -> partStack.is(blueprintTag(type))).sorted().toList();
+                    .filter(type -> acceptsBlueprint(partStack, type)).sorted().toList();
             ItemStack output = partStack.copy();
             for (String type : validTypes) {
                 int hits = reforgeHits(entry.getKey().item(), type, recipes, holder.value().getHammeringRequired());
                 result.add(copyRecipe(holder, output, hits, Set.of(type),
                         suffix(BuiltInRegistries.ITEM.getKey(entry.getKey().item()) + "/"
-                                + entry.getKey().material() + "/" + type)));
+                                + entry.getKey().material() + "/" + type),
+                        narrowHeatedIngredients(holder.value(), partStack)));
             }
             int noBlueprintHits = reforgeHits(entry.getKey().item(), null, recipes,
                     holder.value().getHammeringRequired());
             result.add(copyRecipe(holder, output, noBlueprintHits, Set.of(),
                     suffix(BuiltInRegistries.ITEM.getKey(entry.getKey().item()) + "/"
-                            + entry.getKey().material() + "/no_blueprint")));
+                            + entry.getKey().material() + "/no_blueprint"),
+                    narrowHeatedIngredients(holder.value(), partStack)));
         }
         return result;
     }
@@ -209,9 +212,8 @@ public final class DynamicForgingRecipeVariants {
         return matched > 0 ? matched : fallback;
     }
 
-    private static boolean recipeAcceptsHeatedInput(ForgingRecipe recipe, Item heatedItem) {
+    private static boolean recipeAcceptsHeatedInput(ForgingRecipe recipe, ItemStack heatedStack) {
         boolean foundHeated = false;
-        ItemStack heatedStack = new ItemStack(heatedItem);
         for (ForgingRecipe.ForgingIngredient ingredient : recipe.getForgingIngredients()) {
             if (!ingredient.requiresHeated()) continue;
             foundHeated = true;
@@ -220,16 +222,16 @@ public final class DynamicForgingRecipeVariants {
         return foundHeated;
     }
 
-    /** Keeps viewer variants limited to the exact route-backed heated source they represent. */
+    /** Both viewers use the ingredient stacks for display and add heat to copies themselves. */
     private static NonNullList<ForgingRecipe.ForgingIngredient> narrowHeatedIngredients(ForgingRecipe recipe,
-                                                                                        Item heatedItem) {
+                                                                                        ItemStack source) {
         NonNullList<ForgingRecipe.ForgingIngredient> narrowed = NonNullList.create();
         for (ForgingRecipe.ForgingIngredient ingredient : recipe.getForgingIngredients()) {
             if (!ingredient.requiresHeated()) {
                 narrowed.add(ingredient);
             } else {
                 narrowed.add(new ForgingRecipe.ForgingIngredient(
-                        Ingredient.of(heatedItem), true, ingredient.transferNBT()));
+                        Ingredient.of(source.copy()), true, ingredient.transferNBT()));
             }
         }
         return narrowed;
@@ -255,13 +257,6 @@ public final class DynamicForgingRecipeVariants {
 
     private static RecipeHolder<ForgingRecipe> copyRecipe(RecipeHolder<ForgingRecipe> original,
                                                            ItemStack output, int hits,
-                                                           Set<String> blueprintTypes, String variant) {
-        return copyRecipe(original, output, hits, blueprintTypes, variant,
-                original.value().getForgingIngredients());
-    }
-
-    private static RecipeHolder<ForgingRecipe> copyRecipe(RecipeHolder<ForgingRecipe> original,
-                                                           ItemStack output, int hits,
                                                            Set<String> blueprintTypes, String variant,
                                                            NonNullList<ForgingRecipe.ForgingIngredient> forgingIngredients) {
         ForgingRecipe source = original.value();
@@ -276,9 +271,9 @@ public final class DynamicForgingRecipeVariants {
         return new RecipeHolder<>(id, preview);
     }
 
-    private static TagKey<Item> blueprintTag(String type) {
-        return TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("tinkers_overgeared",
-                BLUEPRINT_TAG_PREFIX + type));
+    private static boolean acceptsBlueprint(ItemStack part, String type) {
+        ResourceLocation id = ResourceLocation.tryBuild("tinkers_overgeared", BLUEPRINT_TAG_PREFIX + type);
+        return id != null && part.is(TagKey.create(Registries.ITEM, id));
     }
 
     private static Set<String> normalizeTypes(Set<String> types) {

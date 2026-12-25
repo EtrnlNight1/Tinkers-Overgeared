@@ -91,6 +91,9 @@ public final class CompatibilityDiagnostics {
             lines.add("Heated casting=" + HeatSettings.CASTING.get() + ", base ticks=" + HeatSettings.baseTicks()
                     + ", temperature scaling=" + HeatSettings.scalesByTemperature()
                     + ", pause in lit furnace=" + HeatSettings.PAUSE.get() + ", sources=" + sources);
+            lines.add("Material cooling=" + HeatSettings.materialCooling() + ", two-unit part multiplier="
+                    + HeatSettings.quantityFactor(2) + ", furnace=" + HeatSettings.furnaceTemperature(false)
+                    + "C, blast furnace=" + HeatSettings.furnaceTemperature(true) + "C");
             lines.add("Connected fuel tanks up to " + TankShape.MAX_SIDE + "x" + TankShape.MAX_SIDE + " by " + TankShape.MAX_HEIGHT + " layers");
             if (HeatSettings.CASTING.get() && sources.isEmpty()) LOGGER.warn("No blocks in {}", HeatSettings.SOURCES.location());
             if (forging == 0 || meltable == 0) LOGGER.warn("Check active datapacks and material mappings. No forging recipes or meltable mapped ingots.");

@@ -66,10 +66,14 @@ public final class CastingTemperature {
         table.getPersistentData().remove(POUR);
     }
 
-    public static ItemStack apply(ItemStack result, BlockEntity table, BlockState source) {
+    public static ItemStack apply(ItemStack result, ItemStack cold, BlockEntity table, BlockState source) {
         if (table.getLevel() != null && !table.getLevel().isClientSide) {
             int temperature = table.getPersistentData().getInt(POUR);
-            result.set(TinkersOvergeared.COOLING_DURATION, HeatSettings.duration(temperature, source));
+            int melting = temperature > 0 && HeatSettings.materialCooling()
+                    ? MaterialCooling.meltingPoint(table.getLevel(), cold) : 0;
+            int cost = result.has(TinkersOvergeared.HEATED_SOURCE_ITEM) ? 1 : MaterialCooling.cost(cold);
+            result.set(TinkersOvergeared.COOLING_DURATION, HeatSettings.duration(
+                    temperature, melting, cost, HeatSettings.multiplier(source)));
         }
         return result;
     }

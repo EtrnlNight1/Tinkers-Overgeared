@@ -2,6 +2,9 @@ package dev.etrnlnight1.tinkersovergeared;
 
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.nbt.CompoundTag;
+import net.stirdrem.overgeared.ForgingQuality;
+import slimeknights.tconstruct.library.tools.nbt.ToolDataComponents;
+import slimeknights.tconstruct.library.tools.stat.ToolStats;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -73,27 +76,30 @@ public record MappedPartRecipe(ToolBuildingRecipe building, Ingredient input, IT
         return RecipeResult.success(LazyToolStack.from(stack));
     }
 
-    @SuppressWarnings({"rawtypes","unchecked"})
+    public static final String QUALITY_TIER_KEY = "tinkers_overgeared:assembled_quality";
+
     public static void applyOvergearedQuality(ItemStack stack, int tier) {
-        try {
-            Class<? extends Enum> qualityClass=(Class<? extends Enum>)Class.forName("net.stirdrem.overgeared.ForgingQuality");
-            String quality=switch(tier) { case 0 -> "POOR"; case 1 -> "WELL"; case 2 -> "EXPERT"; case 3 -> "PERFECT"; default -> "MASTER"; };
-            Enum value=Enum.valueOf(qualityClass,quality);
-            float durability=(float)qualityClass.getMethod("getDurabilityMultiplier").invoke(value);
-            float miningSpeed=(float)qualityClass.getMethod("getMiningSpeedMultiplier").invoke(value);
-            slimeknights.tconstruct.library.tools.nbt.ToolDataComponents.update(stack, toolData -> {
-                CompoundTag stats=toolData.getCompound("tic_stats");
-                String durabilityKey=slimeknights.tconstruct.library.tools.stat.ToolStats.DURABILITY.getName().toString();
-                String miningKey=slimeknights.tconstruct.library.tools.stat.ToolStats.MINING_SPEED.getName().toString();
-                if(stats.contains(durabilityKey)) stats.putInt(durabilityKey,
-                        Math.max(1,Math.round(stats.getInt(durabilityKey)*durability)));
-                if(stats.contains(miningKey)) stats.putFloat(miningKey,
-                        Math.max(0.1f,stats.getFloat(miningKey)*miningSpeed));
-                toolData.put("tic_stats",stats);
-            });
-        } catch (ReflectiveOperationException | IllegalArgumentException ex) {
-            TinkersOvergeared.LOGGER.error("Could not apply Overgeared quality to assembled Tinkers tool",ex);
-        }
+        ToolDataComponents.update(stack, toolData -> {
+            toolData.putInt(QUALITY_TIER_KEY, tier);
+            scaleFreshStats(toolData.getCompound("tic_stats"), tier);
+        });
+    }
+
+    /** Only call on the original builder stats or a fresh Neo Tinkers rebuild. */
+    public static void scaleFreshStats(CompoundTag stats, int tier) {
+        ForgingQuality quality = switch (tier) {
+            case 0 -> ForgingQuality.POOR;
+            case 2 -> ForgingQuality.EXPERT;
+            case 3 -> ForgingQuality.PERFECT;
+            case 4 -> ForgingQuality.MASTER;
+            default -> ForgingQuality.WELL;
+        };
+        String durabilityKey = ToolStats.DURABILITY.getName().toString();
+        String miningKey = ToolStats.MINING_SPEED.getName().toString();
+        if (stats.contains(durabilityKey)) stats.putInt(durabilityKey,
+                Math.max(1, Math.round(stats.getInt(durabilityKey) * quality.getDurabilityMultiplier())));
+        if (stats.contains(miningKey)) stats.putFloat(miningKey,
+                Math.max(0.1f, stats.getFloat(miningKey) * quality.getMiningSpeedMultiplier()));
     }
 
     @SuppressWarnings({"rawtypes","unchecked"})
@@ -153,19 +159,14 @@ public record MappedPartRecipe(ToolBuildingRecipe building, Ingredient input, IT
                 || !part.canUseMaterial(material.getId())) {
             return null;
         }
-        if(station.getInput(slot).getItem()==part.asItem()
-                && !IMaterialItem.getMaterialFromStack(station.getInput(slot)).equals(material))
-            return null;
-        ItemStack[] replacements = new ItemStack[station.getInputCount()];
-        for (int i=0;i<replacements.length;i++) replacements[i]=station.getInput(i);
-        replacements[slot]=part.withMaterial(material);
-        for(int i=0;i<parts.size() && i<station.getInputCount();i++) {
-            ItemStack original=station.getInput(i);
-            String quality=getQuality(original);
-            if(quality==null) continue;
-            if(i>0 && i<parts.size() && parts.get(i).canUseMaterial(material.getId()))
-                replacements[i]=parts.get(i).withMaterial(material);
+        // Only the explicitly mapped external part may be substituted. The
+        // builder must see every other item's real identity and material.
+        if (station.getInput(slot).getItem() == part.asItem()) {
+            return material.equals(IMaterialItem.getMaterialFromStack(station.getInput(slot))) ? station : null;
         }
+        ItemStack[] replacements = new ItemStack[station.getInputCount()];
+        for (int i = 0; i < replacements.length; i++) replacements[i] = station.getInput(i);
+        replacements[slot] = part.withMaterial(material);
         return new PartView(station, replacements);
     }
 

@@ -1,6 +1,10 @@
 package dev.etrnlnight1.tinkersovergeared.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.sugar.Local;
 import dev.etrnlnight1.tinkersovergeared.heat.HeatSettings;
+import dev.etrnlnight1.tinkersovergeared.heat.MaterialCooling;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -21,6 +25,24 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(AbstractFurnaceBlockEntity.class)
 abstract class FurnaceHeatMixin {
+    // Vanilla compares the assembled stack twice. Both comparisons must see the
+    // same components or a second ingot can stall or be consumed without output.
+    @Unique private static final String TINKERS_OVERGEARED_ASSEMBLE =
+            "Lnet/minecraft/world/item/crafting/AbstractCookingRecipe;assemble(Lnet/minecraft/world/item/crafting/SingleRecipeInput;Lnet/minecraft/core/HolderLookup$Provider;)Lnet/minecraft/world/item/ItemStack;";
+
+    @ModifyExpressionValue(method = "canBurn", at = @At(value = "INVOKE", target = TINKERS_OVERGEARED_ASSEMBLE))
+    private static ItemStack tinkersOvergeared$checkOutput(ItemStack result,
+            @Local(argsOnly = true) AbstractFurnaceBlockEntity furnace) {
+        if (!furnace.getItem(2).is(result.getItem())) return result;
+        return MaterialCooling.furnaceOutput(furnace, result);
+    }
+
+    @ModifyExpressionValue(method = "burn", at = @At(value = "INVOKE", target = TINKERS_OVERGEARED_ASSEMBLE))
+    private static ItemStack tinkersOvergeared$heatOutput(ItemStack result,
+            @Local(argsOnly = true) AbstractFurnaceBlockEntity furnace) {
+        return MaterialCooling.furnaceOutput(furnace, result);
+    }
+
     @Unique private static final String TINKERS_OVERGEARED_PAUSED = "tinkers_overgeared:last_paused_tick";
     @Unique private long tinkersOvergeared$lastPausedTick;
 

@@ -10,6 +10,7 @@ import java.util.Set;
 /** Keeps optional client integrations from resolving classes supplied only by optional mods. */
 public final class TinkersOvergearedMixinPlugin implements IMixinConfigPlugin {
     private static final String EMI_MIXIN = "dev.etrnlnight1.tinkersovergeared.mixin.DynamicForgingEmiPluginMixin";
+    private static final String EMI_OUTPUT_MIXIN = "dev.etrnlnight1.tinkersovergeared.mixin.OvergearedForgingEmiOutputMixin";
     private static final String JEI_MIXIN = "dev.etrnlnight1.tinkersovergeared.mixin.DynamicForgingJeiPluginMixin";
 
     @Override
@@ -22,7 +23,7 @@ public final class TinkersOvergearedMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        if (EMI_MIXIN.equals(mixinClassName)) {
+        if (EMI_MIXIN.equals(mixinClassName) || EMI_OUTPUT_MIXIN.equals(mixinClassName)) {
             return isClassPresent("dev.emi.emi.api.EmiRegistry");
         }
         if (JEI_MIXIN.equals(mixinClassName)) return isClassPresent("mezz.jei.api.registration.IRecipeRegistration");

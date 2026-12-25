@@ -181,7 +181,8 @@ public final class ForgeMaterialResolver {
         if (isDynamicReforge(preview)) {
             ItemStack reforgeInput = findHeatedMetalPartInput(input);
             if (reforgeInput.isEmpty()) return null;
-            return MetalIngotDetector.findMetalPart(reforgeInput).materialId();
+            var match = MetalIngotDetector.findMetalPart(reforgeInput);
+            return match == null ? null : match.materialId();
         }
         MaterialId material = resolveMaterial(findSourceIngot(input), preview);
         return material != null && allPatternIngotsUseMaterial(input, preview, material) ? material : null;
@@ -192,18 +193,19 @@ public final class ForgeMaterialResolver {
                                                       net.minecraft.core.HolderLookup.Provider registries) {
         ItemStack result = recipe.getResultItem(registries);
         if (!isDynamicPart(result)) return result;
-        MaterialId material = resolveDynamicRecipeMaterial(recipe, input, registries);
-        if (material == null) return result;
         if (isDynamicReforge(result)) {
             ItemStack reforgeInput = findHeatedMetalPartInput(input);
-            if (reforgeInput.isEmpty()) return result;
-            result = new ItemStack(reforgeInput.getItem(), result.getCount());
-            result.applyComponents(reforgeInput.getComponentsPatch());
-            result.remove(ModComponents.HEATED_TIME.get());
+            if (reforgeInput.isEmpty()) return ItemStack.EMPTY;
+            // The original includes the complete material variant and its running
+            // timer. Only the final anvil output converts that to time remaining.
+            result = reforgeInput.copyWithCount(result.getCount());
             result.remove(TinkersOvergeared.HEATED_SOURCE_ITEM);
+            return clearDynamicMarkers(result);
         }
+        MaterialId material = resolveDynamicRecipeMaterial(recipe, input, registries);
+        if (material == null) return ItemStack.EMPTY;
         ItemStack materialized = applyMaterial(result, material);
-        if (materialized.isEmpty()) return result;
+        if (materialized.isEmpty()) return ItemStack.EMPTY;
         result = materialized;
         CustomData.update(DataComponents.CUSTOM_DATA, result,
                 tag -> { tag.remove(DYNAMIC_MATERIAL); tag.remove(DYNAMIC_REFORGE); });

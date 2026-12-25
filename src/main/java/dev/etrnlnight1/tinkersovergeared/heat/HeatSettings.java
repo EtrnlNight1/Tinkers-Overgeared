@@ -25,10 +25,28 @@ public final class HeatSettings {
             .define("heatedCasting", true);
     public static final ModConfigSpec.BooleanValue PAUSE = BUILDER.comment("Pause active ingot timers while a furnace or blast furnace burns.")
             .define("pauseInBurningFurnace", true);
-    private static final ModConfigSpec.IntValue BASE = BUILDER.comment("Base ticks for heated casts at 1000 C. Zero inherits Overgeared.")
+    private static final ModConfigSpec.IntValue BASE = BUILDER.comment("Base cooling time in ticks. Zero inherits Overgeared.")
             .defineInRange("baseCooldownTicks", 0, 0, Integer.MAX_VALUE);
-    private static final ModConfigSpec.BooleanValue SCALE = BUILDER.comment("Scale cooling duration by the recorded melting heat divided by 1000.")
+    private static final ModConfigSpec.BooleanValue SCALE = BUILDER.comment("Apply the temperature factor when the heating temperature is known.")
             .define("scaleByTemperature", true);
+    private static final ModConfigSpec.BooleanValue MATERIAL = BUILDER.comment("Use recipe melting points. Disable to use 1.4.0 temperature scaling.")
+            .define("materialDependentCooling", true);
+    private static final ModConfigSpec.BooleanValue QUANTITY = BUILDER.comment("Scale part cooling by its casting cost, independent of stack count.")
+            .define("quantityDependentCooling", true);
+    private static final ModConfigSpec.DoubleValue MINIMUM = BUILDER.comment("Base fraction at or below the melting point.")
+            .defineInRange("minimumTemperatureMultiplier", 0.8, 0.0, 100.0);
+    private static final ModConfigSpec.DoubleValue BONUS = BUILDER.comment("Fraction of the base added per 100 C above the melting point.")
+            .defineInRange("temperatureBonusPer100C", 0.1, 0.0, 100.0);
+    private static final ModConfigSpec.IntValue THRESHOLD = BUILDER.comment("Degrees above the melting point before diminishing returns.")
+            .defineInRange("diminishingReturnsThreshold", 700, 0, Integer.MAX_VALUE);
+    private static final ModConfigSpec.IntValue SCALE_DEGREES = BUILDER.comment("Maximum additional effective degrees beyond the threshold.")
+            .defineInRange("diminishingReturnsScale", 500, 1, Integer.MAX_VALUE);
+    private static final ModConfigSpec.DoubleValue SIZE_BONUS = BUILDER.comment("Fraction of the base added per doubling of material cost.")
+            .defineInRange("quantityBonusPerDoubling", 0.15, 0.0, 100.0);
+    private static final ModConfigSpec.IntValue FURNACE = BUILDER.comment("Assumed temperature in C for existing furnace heating recipes.")
+            .defineInRange("furnaceTemperature", 700, 1, Integer.MAX_VALUE);
+    private static final ModConfigSpec.IntValue BLAST = BUILDER.comment("Assumed temperature in C for existing blast furnace heating recipes.")
+            .defineInRange("blastFurnaceTemperature", 900, 1, Integer.MAX_VALUE);
     private static final ModConfigSpec.ConfigValue<List<? extends String>> FACTORS = BUILDER
             .comment("block_id=multiplier for tagged casting heat sources. Unlisted tagged blocks use 1.0.")
             .defineListAllowEmpty("heatSourceMultipliers", List.of("minecraft:fire=0.8", "minecraft:soul_fire=0.9",
@@ -80,8 +98,25 @@ public final class HeatSettings {
         return 1;
     }
 
-    public static int duration(int temperature, BlockState source) {
-        double factor = SCALE.get() && temperature > 0 ? temperature / 1000.0 : 1;
-        return Math.clamp(Math.round(baseTicks() * factor * multiplier(source)), 1, Integer.MAX_VALUE);
+    public static int furnaceTemperature(boolean blast) {
+        return blast ? BLAST.get() : FURNACE.get();
+    }
+
+    public static boolean materialCooling() {
+        return SCALE.get() && MATERIAL.get();
+    }
+
+    public static double quantityFactor(int cost) {
+        return QUANTITY.get() ? CoolingMath.quantity(cost, SIZE_BONUS.get()) : 1;
+    }
+
+    public static int duration(int heat, int meltingPoint, int cost, double sourceFactor) {
+        double factor = 1;
+        if (heat > 0 && SCALE.get()) {
+            factor = MATERIAL.get()
+                    ? CoolingMath.temperature(heat, meltingPoint, MINIMUM.get(), BONUS.get(), THRESHOLD.get(), SCALE_DEGREES.get())
+                    : heat / 1000.0;
+        }
+        return CoolingMath.ticks(baseTicks() * factor * sourceFactor * quantityFactor(cost));
     }
 }

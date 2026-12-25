@@ -49,7 +49,8 @@ public final class TinkersOvergeared {
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD_ID);
     private static final DeferredHolder<CreativeModeTab, CreativeModeTab> TEST_TAB =
             TABS.register("test_tools", TinkersOvergeared::createTestTab);
-    static final DeferredRegister.DataComponents COMPONENTS = DeferredRegister.createDataComponents(MOD_ID);
+    static final DeferredRegister.DataComponents COMPONENTS =
+            DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, MOD_ID);
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> COOLING_DURATION =
             COMPONENTS.registerComponentType("cooling_duration", b -> b.persistent(Codec.INT)
                     .networkSynchronized(ByteBufCodecs.INT));
@@ -129,6 +130,9 @@ public final class TinkersOvergeared {
                 dev.etrnlnight1.tinkersovergeared.heat.HeatTooltip::add);
         NeoForge.EVENT_BUS.addListener(CompatibilityDiagnostics::started);
         NeoForge.EVENT_BUS.addListener(CompatibilityDiagnostics::synced);
+        // Also runs after a client receives a different server's material definitions.
+        NeoForge.EVENT_BUS.addListener((slimeknights.tconstruct.library.events.MaterialsLoadedEvent event) ->
+                ForgeMaterialResolver.clearCaches());
         NeoForge.EVENT_BUS.addListener(TinkersOvergeared::applyQualityAttributes);
         NeoForge.EVENT_BUS.addListener(CompatInspectCommand::register);
         modBus.addListener(TinkersOvergeared::freezeCompatibilityProviders);
@@ -136,8 +140,9 @@ public final class TinkersOvergeared {
                 (ResourceManagerReloadListener) ignored -> {
                     long started = System.nanoTime();
                     ForgeMaterialResolver.clearCaches();
+                    dev.etrnlnight1.tinkersovergeared.heat.MaterialCooling.clearCache();
                     CompatibilityDiagnostics.cachesInvalidated("server datapack", Duration.ofNanos(
-                            System.nanoTime() - started), 2);
+                            System.nanoTime() - started), 3);
                 }));
     }
 
@@ -152,11 +157,16 @@ public final class TinkersOvergeared {
 
     private static void applyQualityAttributes(ItemAttributeModifierEvent event) {
         ItemStack stack=event.getItemStack();
-        if (!stack.has(net.minecraft.core.component.DataComponents.CUSTOM_DATA)) return;
-        var data=stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA).copyTag();
-        if (!data.contains("tinkers_overgeared_quality_sum")) return;
-        double average=data.getInt("tinkers_overgeared_quality_sum")/(double)Math.max(1,data.getInt("tinkers_overgeared_quality_parts"));
-        int tier=(int)Math.round(average);
+        Integer tier = stack.get(ASSEMBLED_QUALITY);
+        if (tier == null) {
+            var data = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+            if (data == null) return;
+            var tag = data.copyTag();
+            if (!tag.contains("tinkers_overgeared_quality_sum")) return;
+            tier = Math.round((float) tag.getInt("tinkers_overgeared_quality_sum")
+                    / Math.max(1, tag.getInt("tinkers_overgeared_quality_parts")));
+        }
+        if (tier < 0 || tier > 4) return;
         double damage=switch(tier) { case 0 -> -1.0; case 1 -> 0.0; case 2 -> 1.5; case 3 -> 2.0; default -> 3.0; };
         double speed=switch(tier) { case 0 -> -0.5; case 1 -> 0.0; case 2 -> 0.25; case 3 -> 0.5; default -> 1.0; };
         if(damage!=0) event.addModifier(Attributes.ATTACK_DAMAGE,

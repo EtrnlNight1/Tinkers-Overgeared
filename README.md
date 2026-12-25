@@ -6,9 +6,9 @@ Cast eligible Tinkers ingots on a heated casting table, forge native Tinkers par
 
 **Minecraft:** 1.21.1  
 **Mod loader:** NeoForge 21.1.268  
-**Current release** — [1.4.0 — General improvements](https://github.com/EtrnlNight1/Tinkers-Overgeared/releases/tag/v1.4.0)
+**Current release** — [1.4.1 — Material-Dependent Cooling and Forging Fixes](https://github.com/EtrnlNight1/Tinkers-Overgeared/releases/tag/v1.4.1)
 
-See the [1.4.0 notes](versions/1.4.0.md) for heat settings and the compatibility report.
+See the [1.4.1 notes](versions/1.4.1.md) for cooling examples, server settings and the revised adze and hammer head recipes.
 
 **Status:** Twilight Forest Steeleaf, Fiery, and Knightmetal Tinkers material paths are supported; Fiery casting and heated texture behavior were confirmed in game
 
@@ -31,7 +31,7 @@ Only matching fuel tanks join. Different fluids stay separate. When you break a 
 - Uses existing Overgeared heated items when available, with compatibility-owned heated items for additional materials.
 - Stores the original cold ingot ID on each heated stack, so quenching or timer cooling restores the exact source item.
 - Generates heated textures for recognized Neo Tinkers ingots while preserving fallback textures for unknown materials.
-- In 1.4.0, a directly connected faucet passes the last recorded melting temperature to the casting table. The heat source below the table also affects cooling time. A burning furnace or blast furnace pauses a heated ingot's running timer.
+- A directly connected faucet passes the recorded heating temperature to the casting table. Working time depends on the metal's melting recipe, the heat source below the table and the part's casting cost. A burning furnace or blast furnace pauses a heated ingot's running timer.
 - The tooltip distinguishes the recipe's minimum melting temperature from the time remaining on the hot cast. Use `/tinkers_overgeared diagnostics` as an operator for the active compatibility report.
 
 ### Native Tinkers parts through Overgeared anvils
@@ -43,8 +43,8 @@ Generic forging recipes cover the mapped Overgeared part patterns:
 | Pick head | Detected metals with a matching Tinkers material and part stats |
 | Small axe head (both mirrored patterns) | Detected metals with a matching Tinkers material and part stats |
 | Small blade | Detected metals with a matching Tinkers material and part stats |
-| Adze head (from the Overgeared shovel-head pattern) | Detected metals with a matching Tinkers material and part stats |
-| Hammer head | Detected metals with a matching Tinkers material and part stats |
+| Adze head (two ingots diagonally from bottom left to top right) | Detected metals with a matching Tinkers material and part stats |
+| Hammer head (eight ingots around an empty center) | Detected metals with a matching Tinkers material and part stats |
 | Tool handle | Detected metals with a matching Tinkers material and part stats |
 | Tool binding | Detected metals with a matching Tinkers material and part stats |
 | Broad axe head and broad blade | Detected metals with matching Tinkers head stats |
@@ -75,7 +75,7 @@ When a tool is assembled at a Tinker Station:
 - Quality multipliers affect tool durability and mining speed.
 - A tooltip records each part's quality or no-quality state, the average before penalty, whether the unpolished penalty applied, and the final tier.
 
-Existing tools are not recalculated when modified.
+The assembly grade stays fixed when you modify the tool. Each time Tinkers rebuilds the stats, the original grade applies once to the new values.
 
 ## Requirements
 
@@ -132,6 +132,7 @@ The compiled mod jar is written to `build/libs/`.
 
 ## Technical documentation
 
+- [Version 1.4.1 notes](versions/1.4.1.md) — material-dependent cooling, revised forging patterns and persistent tool quality
 - [Version 1.4.0 notes](versions/1.4.0.md) — connected fuel tanks, temperature-based cooling, diagnostics and steel compatibility
 - [Version 1.3.0 notes](versions/1.3.0.md) — Twilight Forest material compatibility and animated heated texture metadata
 - [Version 1.2.2 notes](versions/1.2.2.md) — add-on provider API foundation and diagnostics

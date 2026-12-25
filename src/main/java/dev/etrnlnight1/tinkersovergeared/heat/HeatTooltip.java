@@ -10,18 +10,10 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import net.stirdrem.overgeared.components.ModComponents;
 import net.stirdrem.overgeared.heateditem.HeatedItem;
-import slimeknights.tconstruct.library.recipe.TinkerRecipeTypes;
-import slimeknights.tconstruct.library.recipe.melting.IMeltingContainer;
-import slimeknights.tconstruct.library.recipe.melting.MeltingRecipeLookup;
 import slimeknights.tconstruct.library.tools.part.IToolPart;
 
 public final class HeatTooltip {
     private HeatTooltip() {}
-
-    private record PartInput(ItemStack stack) implements IMeltingContainer {
-        @Override public ItemStack getStack() { return stack; }
-        @Override public IOreRate getOreRate() { return (rate, amount) -> amount; }
-    }
 
     public static void add(ItemTooltipEvent event) {
         var player = event.getEntity();
@@ -30,10 +22,7 @@ public final class HeatTooltip {
         var level = player.level();
         int temperature = 0;
         if (stack.getItem() instanceof IToolPart) {
-            // Parts with different materials share the same registered item.
-            var input = new PartInput(stack);
-            temperature = level.getRecipeManager().getRecipeFor(TinkerRecipeTypes.MELTING.get(), input, level)
-                    .map(recipe -> recipe.value().getTemperature(input)).orElse(0);
+            temperature = MaterialCooling.meltingPoint(level, stack);
         } else {
             var item = stack.getItem();
             var source = stack.get(TinkersOvergeared.HEATED_SOURCE_ITEM);
@@ -43,23 +32,21 @@ public final class HeatTooltip {
             }
             if (source != null || BuiltInRegistries.ITEM.getKey(item).getPath().endsWith("_ingot")
                     || stack.is(net.neoforged.neoforge.common.Tags.Items.INGOTS)) {
-                var melt = MeltingRecipeLookup.findFluid(item);
-                if (!melt.isEmpty()) temperature = melt.temperature();
+                temperature = MaterialCooling.meltingPoint(level, item == stack.getItem() ? stack : new ItemStack(item));
             }
         }
         if (temperature > 0) event.getToolTip().add(Component.translatable(
                 "tooltip.tinkers_overgeared.melting", temperature).withStyle(ChatFormatting.GRAY));
         Integer duration = stack.get(TinkersOvergeared.COOLING_DURATION);
         Long since = stack.get(ModComponents.HEATED_TIME.get());
-        if ((duration == null && since == null) || HeatedItem.isEternallyHot(stack)) return;
+        if ((duration == null && since == null) || !HeatedItem.isHeated(stack) || HeatedItem.isEternallyHot(stack)) return;
         net.minecraft.network.chat.MutableComponent timer;
         if (since != null && HeatSettings.pausedInMenu(player.containerMenu, stack)) {
             timer = Component.translatable("tooltip.tinkers_overgeared.paused");
         } else if (duration != null) {
-            long elapsed = since == null ? 0 : Math.max(0, level.getGameTime() - since);
             timer = Component.translatable(since == null
                     ? "tooltip.tinkers_overgeared.duration" : "tooltip.overgeared.cools_in",
-                    (Math.max(0L, duration - elapsed) + 19) / 20);
+                    (CoolingMath.remaining(duration, since, level.getGameTime()) + 19) / 20);
         } else {
             return; // Overgeared already displays the right duration for its own items.
         }
